@@ -1,0 +1,417 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Publicly browsable handcrafted Afghan product submitted by an artisan producer or added by the Soozan store manager.",
+      "type": "object",
+      "properties": {
+        "producerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the artisan producer or manager who created the listing.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "artisanName": {
+          "type": "string",
+          "description": "Public display name of the artisan or regional craft workshop.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["carpets", "embroidery", "jewelry", "pottery"],
+          "description": "Product craft category."
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "nameFa": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "originEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "originFa": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "materialEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "materialFa": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "dimensionsEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dimensionsFa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "craftNoteEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "craftNoteFa": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "fullStoryEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "fullStoryFa": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "availabilityEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "availabilityFa": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Retail price in USD."
+        },
+        "stockCount": {
+          "type": "number",
+          "description": "Available quantity in stock."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Relative asset path, HTTPS URL, or compressed JPEG data URL.",
+          "minLength": 5,
+          "maxLength": 350000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Moderation status controlled by the store manager."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "producerUid",
+        "artisanName",
+        "category",
+        "nameEn",
+        "nameFa",
+        "originEn",
+        "originFa",
+        "materialEn",
+        "materialFa",
+        "dimensionsEn",
+        "dimensionsFa",
+        "craftNoteEn",
+        "craftNoteFa",
+        "fullStoryEn",
+        "fullStoryFa",
+        "availabilityEn",
+        "availabilityFa",
+        "priceUsd",
+        "stockCount",
+        "imageUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProducerContact": {
+      "title": "ProducerContact",
+      "description": "Private artisan contact details and payout note accessible only to the producer and store manager.",
+      "type": "object",
+      "properties": {
+        "producerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "contactPlatform": {
+          "type": "string",
+          "enum": ["whatsapp", "telegram", "instagram", "facebook", "phone", "google"]
+        },
+        "artisanWhatsapp": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "wholesaleCostUsd": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["producerUid", "contactPlatform", "artisanWhatsapp", "wholesaleCostUsd", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "International customer order containing delivery details, payment verification state, and shipping tracking managed by the store manager.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "pattern": "^SZN-[0-9]{4,8}$",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "postalAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "shippingMethod": {
+          "type": "string",
+          "enum": ["dhl_express", "air_freight"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["direct_transfer", "whatsapp_deposit"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["awaiting_payment", "paid_verified", "payout_settled"]
+        },
+        "shippingStatus": {
+          "type": "string",
+          "enum": ["pending_review", "packed_kabul", "shipped_dhl", "delivered"]
+        },
+        "trackingCode": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered items."
+        },
+        "subtotalUsd": {
+          "type": "number"
+        },
+        "shippingUsd": {
+          "type": "number"
+        },
+        "totalUsd": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "buyerUid",
+        "fullName",
+        "email",
+        "whatsapp",
+        "country",
+        "postalAddress",
+        "shippingMethod",
+        "paymentMethod",
+        "paymentStatus",
+        "shippingStatus",
+        "trackingCode",
+        "adminNotes",
+        "items",
+        "subtotalUsd",
+        "shippingUsd",
+        "totalUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public business contact and payment coordination instructions controlled exclusively by the Soozan manager.",
+      "type": "object",
+      "properties": {
+        "managerWhatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "managerEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "paymentInstructionsEn": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "paymentInstructionsFa": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "managerWhatsapp",
+        "managerEmail",
+        "paymentInstructionsEn",
+        "paymentInstructionsFa",
+        "updatedAt"
+      ]
+    },
+    "CustomRequest": {
+      "title": "CustomRequest",
+      "description": "Public custom craft request submitted by a customer with full product specs (dimensions, size, color, price, build date) for Afghan artisans to view and claim.",
+      "type": "object",
+      "properties": {
+        "buyerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["carpets", "embroidery", "jewelry", "pottery"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "dimensions": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "size": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "color": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetDate": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "specifications": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "budgetUsd": { "type": "number" },
+        "destinationCountry": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "referenceImageUrl": { "type": "string", "maxLength": 350000 },
+        "status": { "type": "string", "enum": ["open", "assigned", "completed", "closed"] },
+        "assignedArtisanName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buyerUid", "category", "title", "dimensions", "size", "color", "targetDate",
+        "specifications", "budgetUsd", "destinationCountry", "referenceImageUrl",
+        "status", "assignedArtisanName", "createdAt", "updatedAt"
+      ]
+    },
+    "CustomRequestContact": {
+      "title": "CustomRequestContact",
+      "description": "Private customer contact details for a custom craft request, isolated to the buyer and store manager.",
+      "type": "object",
+      "properties": {
+        "buyerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "buyerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "buyerWhatsapp": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "buyerEmail": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerUid", "buyerName", "buyerWhatsapp", "buyerEmail", "updatedAt"]
+    },
+    "CustomOffer": {
+      "title": "CustomOffer",
+      "description": "Artisan producer offer to craft a customer's custom order request.",
+      "type": "object",
+      "properties": {
+        "producerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "artisanName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "contactPlatform": { "type": "string", "enum": ["whatsapp", "telegram", "instagram", "facebook", "phone", "google"] },
+        "artisanContact": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "quotedPriceUsd": { "type": "number" },
+        "estimatedDays": { "type": "number" },
+        "note": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["submitted", "selected", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "producerUid", "artisanName", "contactPlatform", "artisanContact",
+        "quotedPriceUsd", "estimatedDays", "note", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Handcrafted catalog items submitted by artisan producers and moderated/published by the store manager."
+    },
+    "/products/{productId}/private/contact": {
+      "schema": { "$ref": "#/entities/ProducerContact" },
+      "description": "Private producer WhatsApp contact and artisan payout amount isolated from public buyers."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "International orders placed by authenticated buyers and managed for payment verification, producer payouts, and shipping by the store manager."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Manager-controlled storefront payment and WhatsApp coordination settings."
+    },
+    "/customRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CustomRequest" },
+      "description": "Bespoke craft requests submitted by buyers for artisans to view and accept."
+    },
+    "/customRequests/{requestId}/private/contact": {
+      "schema": { "$ref": "#/entities/CustomRequestContact" },
+      "description": "Private buyer contact information for custom craft requests, visible only to the manager and buyer."
+    },
+    "/customRequests/{requestId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/CustomOffer" },
+      "description": "Producer applications/offers to fulfill a custom craft request."
+    }
+  }
+}

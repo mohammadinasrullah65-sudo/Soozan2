@@ -1,0 +1,461 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Safety Net: Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mohammadinasrullah65@gmail.com';
+    }
+
+    function isValidSocialProducerId(uid) {
+      return uid is string && uid.matches('^social_[a-zA-Z0-9_\\-]{6,64}$');
+    }
+
+    // Product Blueprint
+    function hasAllowedProductKeys(data) {
+      let requiredKeys = [
+        'producerUid', 'artisanName', 'category',
+        'nameEn', 'nameFa', 'originEn', 'originFa',
+        'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
+        'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
+        'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
+        'imageUrl', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(requiredKeys);
+    }
+
+    function isValidProductFields(data) {
+      return data.producerUid is string && data.producerUid.size() >= 1 && data.producerUid.size() <= 128
+        && data.artisanName is string && data.artisanName.size() >= 2 && data.artisanName.size() <= 120
+        && data.category in ['carpets', 'embroidery', 'jewelry', 'pottery']
+        && data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 160
+        && data.nameFa is string && data.nameFa.size() >= 2 && data.nameFa.size() <= 160
+        && data.originEn is string && data.originEn.size() >= 2 && data.originEn.size() <= 120
+        && data.originFa is string && data.originFa.size() >= 2 && data.originFa.size() <= 120
+        && data.materialEn is string && data.materialEn.size() >= 2 && data.materialEn.size() <= 220
+        && data.materialFa is string && data.materialFa.size() >= 2 && data.materialFa.size() <= 220
+        && data.dimensionsEn is string && data.dimensionsEn.size() >= 1 && data.dimensionsEn.size() <= 120
+        && data.dimensionsFa is string && data.dimensionsFa.size() >= 1 && data.dimensionsFa.size() <= 120
+        && data.craftNoteEn is string && data.craftNoteEn.size() >= 5 && data.craftNoteEn.size() <= 500
+        && data.craftNoteFa is string && data.craftNoteFa.size() >= 5 && data.craftNoteFa.size() <= 500
+        && data.fullStoryEn is string && data.fullStoryEn.size() >= 5 && data.fullStoryEn.size() <= 1500
+        && data.fullStoryFa is string && data.fullStoryFa.size() >= 5 && data.fullStoryFa.size() <= 1500
+        && data.availabilityEn is string && data.availabilityEn.size() >= 2 && data.availabilityEn.size() <= 80
+        && data.availabilityFa is string && data.availabilityFa.size() >= 2 && data.availabilityFa.size() <= 80
+        && data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000
+        && data.stockCount is number && data.stockCount >= 0 && data.stockCount <= 10000
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 350000
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductCreate(data) {
+      return hasAllowedProductKeys(data)
+        && isValidProductFields(data)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (
+          (isAdmin() && data.producerUid == request.auth.uid) ||
+          (isVerifiedUser() && data.producerUid == request.auth.uid && data.status == 'pending') ||
+          (isValidSocialProducerId(data.producerUid) && data.status == 'pending')
+        );
+    }
+
+    function isValidProductUpdate(data) {
+      return hasAllowedProductKeys(data)
+        && isValidProductFields(data)
+        && data.producerUid == existing().producerUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    // Private Producer Contact Blueprint
+    function isValidProducerContact(data, parentProductId) {
+      let keys = ['producerUid', 'contactPlatform', 'artisanWhatsapp', 'wholesaleCostUsd', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.producerUid is string && data.producerUid.size() >= 1 && data.producerUid.size() <= 128
+        && data.contactPlatform in ['whatsapp', 'telegram', 'instagram', 'facebook', 'phone', 'google']
+        && data.artisanWhatsapp is string && data.artisanWhatsapp.size() >= 3 && data.artisanWhatsapp.size() <= 80
+        && data.wholesaleCostUsd is number && data.wholesaleCostUsd >= 0 && data.wholesaleCostUsd <= 100000
+        && data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/products/$(parentProductId))
+        && get(/databases/$(database)/documents/products/$(parentProductId)).data.producerUid == data.producerUid;
+    }
+
+    // Order Blueprint
+    function hasAllowedOrderKeys(data) {
+      let requiredKeys = [
+        'orderNumber', 'buyerUid', 'fullName', 'email', 'whatsapp',
+        'country', 'postalAddress', 'shippingMethod', 'paymentMethod',
+        'paymentStatus', 'shippingStatus', 'trackingCode', 'adminNotes',
+        'items', 'subtotalUsd', 'shippingUsd', 'totalUsd',
+        'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(requiredKeys);
+    }
+
+    function isValidOrderFields(data) {
+      return data.orderNumber is string && data.orderNumber.matches('^SZN-[0-9]{4,8}$')
+        && data.buyerUid is string && data.buyerUid.size() >= 1 && data.buyerUid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 32
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 100
+        && data.postalAddress is string && data.postalAddress.size() >= 5 && data.postalAddress.size() <= 500
+        && data.shippingMethod in ['dhl_express', 'air_freight']
+        && data.paymentMethod in ['direct_transfer', 'whatsapp_deposit']
+        && data.paymentStatus in ['awaiting_payment', 'paid_verified', 'payout_settled']
+        && data.shippingStatus in ['pending_review', 'packed_kabul', 'shipped_dhl', 'delivered']
+        && data.trackingCode is string && data.trackingCode.size() <= 80
+        && data.adminNotes is string && data.adminNotes.size() <= 500
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.subtotalUsd is number && data.subtotalUsd > 0 && data.subtotalUsd <= 500000
+        && data.shippingUsd is number && data.shippingUsd >= 0 && data.shippingUsd <= 10000
+        && data.totalUsd is number && data.totalUsd >= data.subtotalUsd && data.totalUsd <= 510000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCreate(data) {
+      return hasAllowedOrderKeys(data)
+        && isValidOrderFields(data)
+        && data.buyerUid == request.auth.uid
+        && data.paymentStatus == 'awaiting_payment'
+        && data.shippingStatus == 'pending_review'
+        && data.trackingCode == ''
+        && data.adminNotes == ''
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrderUpdate(data) {
+      return hasAllowedOrderKeys(data)
+        && isValidOrderFields(data)
+        && data.orderNumber == existing().orderNumber
+        && data.buyerUid == existing().buyerUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    // StoreSettings Blueprint
+    function isValidStoreSettings(data) {
+      let keys = ['managerWhatsapp', 'managerEmail', 'paymentInstructionsEn', 'paymentInstructionsFa', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.managerWhatsapp is string && data.managerWhatsapp.size() >= 6 && data.managerWhatsapp.size() <= 32
+        && data.managerEmail is string && data.managerEmail.size() >= 5 && data.managerEmail.size() <= 160
+        && data.paymentInstructionsEn is string && data.paymentInstructionsEn.size() >= 5 && data.paymentInstructionsEn.size() <= 600
+        && data.paymentInstructionsFa is string && data.paymentInstructionsFa.size() >= 5 && data.paymentInstructionsFa.size() <= 600
+        && data.updatedAt == request.time;
+    }
+
+    // CustomRequest Blueprint
+    function hasAllowedCustomRequestKeys(data) {
+      let keys = [
+        'buyerUid', 'category', 'title', 'dimensions', 'size', 'color', 'targetDate',
+        'specifications', 'budgetUsd', 'destinationCountry', 'referenceImageUrl',
+        'status', 'assignedArtisanName', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidCustomRequestFields(data) {
+      return data.buyerUid is string && data.buyerUid.size() >= 1 && data.buyerUid.size() <= 128
+        && data.category in ['carpets', 'embroidery', 'jewelry', 'pottery']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.dimensions is string && data.dimensions.size() >= 1 && data.dimensions.size() <= 120
+        && data.size is string && data.size.size() >= 1 && data.size.size() <= 120
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 120
+        && data.targetDate is string && data.targetDate.size() >= 2 && data.targetDate.size() <= 80
+        && data.specifications is string && data.specifications.size() >= 5 && data.specifications.size() <= 1500
+        && data.budgetUsd is number && data.budgetUsd > 0 && data.budgetUsd <= 250000
+        && data.destinationCountry is string && data.destinationCountry.size() >= 2 && data.destinationCountry.size() <= 100
+        && data.referenceImageUrl is string && data.referenceImageUrl.size() <= 350000
+        && data.status in ['open', 'assigned', 'completed', 'closed']
+        && data.assignedArtisanName is string && data.assignedArtisanName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomRequestCreate(data) {
+      return hasAllowedCustomRequestKeys(data)
+        && isValidCustomRequestFields(data)
+        && data.status == 'open'
+        && data.assignedArtisanName == ''
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (
+          (isVerifiedUser() && data.buyerUid == request.auth.uid) ||
+          isValidSocialProducerId(data.buyerUid)
+        );
+    }
+
+    function isValidCustomRequestUpdate(data) {
+      return hasAllowedCustomRequestKeys(data)
+        && isValidCustomRequestFields(data)
+        && data.buyerUid == existing().buyerUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCustomRequestContact(data, parentRequestId) {
+      let keys = ['buyerUid', 'buyerName', 'buyerWhatsapp', 'buyerEmail', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.buyerUid is string && data.buyerUid.size() >= 1 && data.buyerUid.size() <= 128
+        && data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 120
+        && data.buyerWhatsapp is string && data.buyerWhatsapp.size() >= 5 && data.buyerWhatsapp.size() <= 40
+        && data.buyerEmail is string && data.buyerEmail.size() <= 160
+        && data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/customRequests/$(parentRequestId))
+        && get(/databases/$(database)/documents/customRequests/$(parentRequestId)).data.buyerUid == data.buyerUid;
+    }
+
+    function hasAllowedCustomOfferKeys(data) {
+      let keys = [
+        'producerUid', 'artisanName', 'contactPlatform', 'artisanContact',
+        'quotedPriceUsd', 'estimatedDays', 'note', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidCustomOfferFields(data) {
+      return data.producerUid is string && data.producerUid.size() >= 1 && data.producerUid.size() <= 128
+        && data.artisanName is string && data.artisanName.size() >= 2 && data.artisanName.size() <= 120
+        && data.contactPlatform in ['whatsapp', 'telegram', 'instagram', 'facebook', 'phone', 'google']
+        && data.artisanContact is string && data.artisanContact.size() >= 3 && data.artisanContact.size() <= 80
+        && data.quotedPriceUsd is number && data.quotedPriceUsd > 0 && data.quotedPriceUsd <= 250000
+        && data.estimatedDays is number && data.estimatedDays >= 1 && data.estimatedDays <= 730
+        && data.note is string && data.note.size() >= 3 && data.note.size() <= 800
+        && data.status in ['submitted', 'selected', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomOfferCreate(data, parentRequestId) {
+      return hasAllowedCustomOfferKeys(data)
+        && isValidCustomOfferFields(data)
+        && data.status in ['submitted', 'selected']
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (
+          (isVerifiedUser() && data.producerUid == request.auth.uid) ||
+          isValidSocialProducerId(data.producerUid)
+        )
+        && exists(/databases/$(database)/documents/customRequests/$(parentRequestId))
+        && get(/databases/$(database)/documents/customRequests/$(parentRequestId)).data.status == 'open';
+    }
+
+    function isValidCustomOfferUpdate(data) {
+      return hasAllowedCustomOfferKeys(data)
+        && isValidCustomOfferFields(data)
+        && data.producerUid == existing().producerUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    // Products Collection
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        existing().status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().producerUid == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isSignedIn() && resource.data.producerUid == request.auth.uid);
+
+      allow create: if isValidId(productId)
+        && isValidProductCreate(incoming());
+
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProductUpdate(incoming())
+        && (
+          (
+            isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'artisanName', 'category',
+              'nameEn', 'nameFa', 'originEn', 'originFa',
+              'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
+              'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
+              'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
+              'imageUrl', 'status', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().producerUid == request.auth.uid
+            && existing().status != 'approved'
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'artisanName', 'category',
+              'nameEn', 'nameFa', 'originEn', 'originFa',
+              'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
+              'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
+              'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
+              'imageUrl', 'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(productId)
+        && (
+          isAdmin() ||
+          (existing().producerUid == request.auth.uid && existing().status != 'approved')
+        );
+
+      // Private producer contact & wholesale cost isolated to owner & admin
+      match /private/contact {
+        allow get: if isValidId(productId) && (
+          isAdmin() ||
+          (isSignedIn() && existing().producerUid == request.auth.uid)
+        );
+        allow list: if false;
+        allow create: if isValidId(productId)
+          && isValidProducerContact(incoming(), productId)
+          && (
+            isAdmin() ||
+            (isVerifiedUser() && incoming().producerUid == request.auth.uid) ||
+            isValidSocialProducerId(incoming().producerUid)
+          );
+        allow update: if isVerifiedUser()
+          && isValidId(productId)
+          && isValidProducerContact(incoming(), productId)
+          && (isAdmin() || incoming().producerUid == request.auth.uid);
+        allow delete: if isAdmin() && isValidId(productId);
+      }
+    }
+
+    // Orders Collection (PII isolated to owner & admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().buyerUid == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrderCreate(incoming());
+
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'shippingStatus', 'trackingCode', 'adminNotes', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Custom Craft Requests Collection (Public craft brief + PII-isolated buyer contact + producer offers)
+    match /customRequests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        existing().status in ['open', 'assigned', 'completed'] ||
+        isAdmin() ||
+        (isSignedIn() && existing().buyerUid == request.auth.uid)
+      );
+
+      allow list: if resource.data.status in ['open', 'assigned', 'completed']
+        || isAdmin()
+        || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+
+      allow create: if isValidId(requestId)
+        && isValidCustomRequestCreate(incoming());
+
+      allow update: if isValidId(requestId)
+        && isValidCustomRequestUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedArtisanName', 'updatedAt'
+        ])
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'open'
+            && incoming().status == 'assigned'
+            && incoming().assignedArtisanName.size() >= 2
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(requestId);
+
+      match /private/contact {
+        allow get: if isValidId(requestId) && (
+          isAdmin() ||
+          (isSignedIn() && existing().buyerUid == request.auth.uid)
+        );
+        allow list: if false;
+        allow create: if isValidId(requestId)
+          && isValidCustomRequestContact(incoming(), requestId)
+          && (
+            isAdmin() ||
+            (isVerifiedUser() && incoming().buyerUid == request.auth.uid) ||
+            isValidSocialProducerId(incoming().buyerUid)
+          );
+        allow update, delete: if isAdmin() && isValidId(requestId);
+      }
+
+      match /offers/{offerId} {
+        allow get: if isValidId(requestId) && isValidId(offerId) && (
+          isAdmin() ||
+          (isSignedIn() && existing().producerUid == request.auth.uid)
+        );
+        allow list: if isAdmin() || (isSignedIn() && resource.data.producerUid == request.auth.uid);
+        allow create: if isValidId(requestId)
+          && isValidId(offerId)
+          && isValidCustomOfferCreate(incoming(), requestId);
+        allow update: if isAdmin()
+          && isValidId(requestId)
+          && isValidId(offerId)
+          && isValidCustomOfferUpdate(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isAdmin() && isValidId(requestId) && isValidId(offerId);
+      }
+    }
+
+    // Store Settings Collection
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidStoreSettings(incoming());
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Soozan — Authentic Afghan Handicrafts",
+  "description": "Luxury international storefront for authentic Afghan handwoven carpets, Kandahari silk embroidery, Badakhshan lapis lazuli jewelry, and Istalif pottery, delivered worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
