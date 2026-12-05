@@ -19,6 +19,16 @@ export interface StoreCopy {
     story: string;
     contact: string;
   };
+  menu: {
+    buttonLabel: string;
+    languageLabel: string;
+    portalsTitle: string;
+    exploreTitle: string;
+    accountTitle: string;
+    customOrders: string;
+    reviewsAndTrust: string;
+    backToStore: string;
+  };
   sections: {
     buyersTab: string;
     producersTab: string;
@@ -187,6 +197,7 @@ export interface StoreCopy {
       orders: string;
       catalog: string;
       customRequests: string;
+      trust: string;
       settings: string;
     };
     seedShowcaseButton: string;
@@ -228,6 +239,14 @@ export interface StoreCopy {
     assignedArtisanLabel: string;
     requestStatusLabel: string;
     saveRequestStatusButton: string;
+    reviewsSectionTitle: string;
+    payoutSectionTitle: string;
+    noReviewsAdmin: string;
+    noPayoutsAdmin: string;
+    loadArtisanContactButton: string;
+    approveTrustButton: string;
+    rejectTrustButton: string;
+    deleteTrustButton: string;
   };
   customRequests: {
     buyerKicker: string;
@@ -316,6 +335,67 @@ export interface StoreCopy {
     shippingEmblems: string[];
     copyright: string;
   };
+  pwa: {
+    installButton: string;
+    installIosButton: string;
+    iosModalTitle: string;
+    iosStep1: string;
+    iosStep2: string;
+    iosClose: string;
+    offlineBanner: string;
+  };
+  trust: {
+    reviewsKicker: string;
+    reviewsTitle: string;
+    reviewsSubtitle: string;
+    averageRatingLabel: string;
+    reviewsCountLabel: string;
+    noReviewsYet: string;
+    writeReviewTitle: string;
+    reviewerNameLabel: string;
+    reviewerNamePlaceholder: string;
+    reviewerCountryLabel: string;
+    reviewerCountryPlaceholder: string;
+    purchasedCraftLabel: string;
+    purchasedCraftPlaceholder: string;
+    ratingLabel: string;
+    commentLabel: string;
+    commentPlaceholder: string;
+    submitReviewButton: string;
+    submittingReview: string;
+    reviewSuccessMessage: string;
+    reviewValidationError: string;
+    payoutKicker: string;
+    payoutTitle: string;
+    payoutSubtitle: string;
+    payoutMissionBanner: string;
+    noPayoutsYet: string;
+    verifiedBadge: string;
+    postPayoutCta: string;
+    producerPayoutKicker: string;
+    producerPayoutTitle: string;
+    producerPayoutSubtitle: string;
+    artisanNameLabel: string;
+    artisanLocationLabel: string;
+    artisanLocationPlaceholder: string;
+    craftItemLabel: string;
+    craftItemPlaceholder: string;
+    amountNoteLabel: string;
+    amountNotePlaceholder: string;
+    artisanContactLabel: string;
+    confirmationMessageLabel: string;
+    confirmationMessagePlaceholder: string;
+    submitPayoutButton: string;
+    submittingPayout: string;
+    payoutSuccessMessage: string;
+    payoutValidationError: string;
+    myPayoutConfirmationsTitle: string;
+    statusLabels: {
+      pending: string;
+      approved: string;
+      rejected: string;
+    };
+  };
 }
 
 export const TRANSLATIONS: Record<Language, StoreCopy> = {
@@ -327,6 +407,16 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       story: 'Our Story',
       contact: 'Contact',
     },
+    menu: {
+      buttonLabel: 'Menu',
+      languageLabel: 'Language',
+      portalsTitle: 'Switch Workspace',
+      exploreTitle: 'Store Sections',
+      accountTitle: 'Account & App',
+      customOrders: 'Custom Craft Orders',
+      reviewsAndTrust: 'Reviews & Artisan Payouts',
+      backToStore: 'Back to Buyers Store',
+    },
     sections: {
       buyersTab: 'Buyers & Shop',
       producersTab: 'Artisans & Producers',
@@ -336,7 +426,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       signedInAs: 'Signed in:',
       myOrdersButton: 'My Orders',
     },
-    langToggleLabel: 'فارسی',
+    langToggleLabel: 'English',
     bagButton: 'Bag',
     hero: {
       kicker: 'Kabul · Herat · Badakhshan',
@@ -551,6 +641,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         orders: 'Orders, Payments & Shipping',
         catalog: 'Catalog & Producer Samples',
         customRequests: 'Custom Requests & Offers',
+        trust: 'Reviews & Payout Trust',
         settings: 'Manager Contact & Payment Rules',
       },
       seedShowcaseButton: 'Load Default Showcase into Database',
@@ -601,6 +692,14 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       assignedArtisanLabel: 'Assigned Artisan',
       requestStatusLabel: 'Request Status',
       saveRequestStatusButton: 'Save Status',
+      reviewsSectionTitle: 'Customer Reviews & Ratings',
+      payoutSectionTitle: 'Direct Artisan Payout Confirmations',
+      noReviewsAdmin: 'No customer reviews submitted yet.',
+      noPayoutsAdmin: 'No artisan payout confirmations submitted yet.',
+      loadArtisanContactButton: 'Show Private Verification Contact',
+      approveTrustButton: 'Approve & Publish',
+      rejectTrustButton: 'Hide / Reject',
+      deleteTrustButton: 'Delete Permanently',
     },
     customRequests: {
       buyerKicker: 'Bespoke Commissions',
@@ -720,6 +819,75 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       ],
       copyright: '© 2026 Soozan Artisan Collective. All rights reserved.',
     },
+    pwa: {
+      installButton: 'Install App',
+      installIosButton: 'Install App',
+      iosModalTitle: 'Install Soozan on iPhone / iPad',
+      iosStep1: '1. Tap the Share button in Safari at the bottom of your screen.',
+      iosStep2: '2. Scroll down and tap "Add to Home Screen" to install Soozan.',
+      iosClose: 'Close',
+      offlineBanner: 'Offline mode — showing cached content.',
+    },
+    trust: {
+      reviewsKicker: 'Buyer Voices',
+      reviewsTitle: 'Customer Reviews & Ratings',
+      reviewsSubtitle:
+        'Verified feedback from international collectors and families who ordered authentic Afghan handicrafts through Soozan.',
+      averageRatingLabel: 'Average Rating',
+      reviewsCountLabel: 'Approved Reviews',
+      noReviewsYet: 'Be the first international buyer to share your review with our community.',
+      writeReviewTitle: 'Share Your Experience',
+      reviewerNameLabel: 'Your Name',
+      reviewerNamePlaceholder: 'Layla Mansoor',
+      reviewerCountryLabel: 'City / Country',
+      reviewerCountryPlaceholder: 'London, UK',
+      purchasedCraftLabel: 'Craft Purchased (optional)',
+      purchasedCraftPlaceholder: 'Khal Mohammadi Rug / Silk Shawl',
+      ratingLabel: 'Star Rating',
+      commentLabel: 'Your Review',
+      commentPlaceholder: 'Share your thoughts on craftsmanship, packaging, and delivery...',
+      submitReviewButton: 'Submit Review',
+      submittingReview: 'Submitting Review...',
+      reviewSuccessMessage:
+        'Thank you! Your review has been saved and will appear publicly once approved by the Soozan manager.',
+      reviewValidationError: 'Please enter your name, city/country, and a review of at least 5 characters.',
+      payoutKicker: 'Artisan Transparency & Social Impact',
+      payoutTitle: 'Direct Payout Confirmations from Artisans',
+      payoutSubtitle:
+        'Tailors, weavers, embroiderers, and craftspeople across Afghanistan confirm directly to buyers that they received their earnings—so your purchase directly supports Afghan women and men.',
+      payoutMissionBanner:
+        'Soozan exists to empower Afghan men and women artisans. Read direct payout confirmations written by the craftspeople themselves.',
+      noPayoutsYet: 'Artisan payout confirmations submitted by tailors and workshops will appear here once verified.',
+      verifiedBadge: 'Payout Confirmed by Artisan',
+      postPayoutCta: 'Are you an artisan? Confirm your payout',
+      producerPayoutKicker: 'Direct Reassurance to Buyers',
+      producerPayoutTitle: 'Confirm You Received Payment (For Buyers’ Peace of Mind)',
+      producerPayoutSubtitle:
+        'If you are a tailor, weaver, embroiderer, or seller who received payment for your craft through Soozan, write a short confirmation note so buyers worldwide feel confident supporting Afghan artisans.',
+      artisanNameLabel: 'Your Name or Workshop',
+      artisanLocationLabel: 'City / Province',
+      artisanLocationPlaceholder: 'Herat / Kabul / Mazar-i-Sharif',
+      craftItemLabel: 'Craft or Order Completed',
+      craftItemPlaceholder: 'Kandahari Silk Embroidery / Handwoven Rug',
+      amountNoteLabel: 'Payment Received Note (optional)',
+      amountNotePlaceholder: 'e.g., Full $180 payment received',
+      artisanContactLabel: 'Your Private Contact (for Manager Verification)',
+      confirmationMessageLabel: 'Your Direct Message to Buyers',
+      confirmationMessagePlaceholder:
+        'Write honestly to buyers confirming that you received your payment directly and safely for your work...',
+      submitPayoutButton: 'Publish Payout Confirmation for Buyers',
+      submittingPayout: 'Sending Confirmation...',
+      payoutSuccessMessage:
+        'Your payout confirmation has been recorded! Once reviewed by the Soozan manager, buyers worldwide will see your reassurance.',
+      payoutValidationError:
+        'Please enter your name, city/province, craft completed, verification contact (at least 3 chars), and a message of at least 5 characters.',
+      myPayoutConfirmationsTitle: 'Your Submitted Payout Confirmations',
+      statusLabels: {
+        pending: 'Pending Manager Review',
+        approved: 'Published for Buyers',
+        rejected: 'Hidden / Needs Update',
+      },
+    },
   },
   fa: {
     brandName: 'سوزن',
@@ -728,6 +896,16 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       producers: 'بخش تولیدکننده‌ها',
       story: 'داستان ما',
       contact: 'تماس با ما',
+    },
+    menu: {
+      buttonLabel: 'گزینه‌ها',
+      languageLabel: 'زبان سایت',
+      portalsTitle: 'بخش‌های اصلی سایت',
+      exploreTitle: 'بخش‌های فروشگاه',
+      accountTitle: 'حساب کاربری و برنامه',
+      customOrders: 'سفارش ساخت اختصاصی',
+      reviewsAndTrust: 'نظرات و اطمینان پرداخت',
+      backToStore: 'بازگشت به فروشگاه مشتریان',
     },
     sections: {
       buyersTab: 'بخش مشتریان و خریدکننده‌ها',
@@ -738,7 +916,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       signedInAs: 'کاربر:',
       myOrdersButton: 'سفارش‌های من',
     },
-    langToggleLabel: 'English',
+    langToggleLabel: 'فارسی',
     bagButton: 'سبد خرید',
     hero: {
       kicker: 'کابل · هرات · بدخشان',
@@ -953,6 +1131,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         orders: 'سفارش‌ها، پرداخت و ارسال',
         catalog: 'مدیریت نمونه‌ها و تایید تولیدکننده‌ها',
         customRequests: 'سفارش‌های اختصاصی و پیشنهادها',
+        trust: 'نظرات مشتریان و اطمینان پرداخت',
         settings: 'تنظیمات شماره تماس و دریافت وجه',
       },
       seedShowcaseButton: 'ثبت ۵ نمونه پایه در دیتابیس برای ویرایش و حذف',
@@ -1003,6 +1182,14 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       assignedArtisanLabel: 'تولیدکننده انتخاب‌شده',
       requestStatusLabel: 'وضعیت سفارش اختصاصی',
       saveRequestStatusButton: 'ذخیره وضعیت',
+      reviewsSectionTitle: 'نظرات و امتیازهای خریداران',
+      payoutSectionTitle: 'تاییدیه‌های مستقیم دریافت پول توسط هنرمندان و دوزندگان',
+      noReviewsAdmin: 'هنوز نظری از طرف خریداران ثبت نشده است.',
+      noPayoutsAdmin: 'هنوز هیچ تاییدیه دریافت دستمزدی از طرف هنرمندان ثبت نشده است.',
+      loadArtisanContactButton: 'مشاهده شماره تماس محرمانه تایید',
+      approveTrustButton: 'تایید و انتشار عمومی',
+      rejectTrustButton: 'عدم نمایش / رد',
+      deleteTrustButton: 'حذف کامل',
     },
     customRequests: {
       buyerKicker: 'سفارش ساخت اختصاصی مشتریان',
@@ -1121,6 +1308,564 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         'گواهی اصالت دست‌ساز',
       ],
       copyright: '© ۲۰۲۶ مجموعه هنری سوزن. تمامی حقوق محفوظ است.',
+    },
+    pwa: {
+      installButton: 'نصب اپلیکیشن',
+      installIosButton: 'نصب اپلیکیشن',
+      iosModalTitle: 'نصب اپلیکیشن سوزن روی آیفون و آیپد',
+      iosStep1: '۱. در نوار پایین مرورگر سافاری روی دکمه اشتراک‌گذاری بزنید.',
+      iosStep2: '۲. صفحه را به پایین بکشید و گزینه افزودن به صفحه اصلی را انتخاب کنید.',
+      iosClose: 'بستن',
+      offlineBanner: 'حالت آفلاین — نمایش اطلاعات ذخیره‌شده',
+    },
+    trust: {
+      reviewsKicker: 'تجربه خریداران',
+      reviewsTitle: 'نظرات و رضایت مشتریان',
+      reviewsSubtitle:
+        'دیدگاه خریداران بین‌المللی و دوستداران هنر افغانستان درباره کیفیت کار، بسته‌بندی و ارسال سفارش‌ها.',
+      averageRatingLabel: 'میانگین امتیاز',
+      reviewsCountLabel: 'نظر تاییدشده',
+      noReviewsYet: 'هنوز نظری ثبت نشده است؛ اولین نفری باشید که نظر خود را ثبت می‌کنید.',
+      writeReviewTitle: 'ثبت نظر شما درباره سوزن',
+      reviewerNameLabel: 'نام شما',
+      reviewerNamePlaceholder: 'مثلاً مریم اکبری',
+      reviewerCountryLabel: 'شهر / کشور',
+      reviewerCountryPlaceholder: 'مثلاً برلین، آلمان',
+      purchasedCraftLabel: 'محصول خریداری‌شده (اختیاری)',
+      purchasedCraftPlaceholder: 'مثلاً قالین خال‌محمدی یا شال خامک‌دوزی',
+      ratingLabel: 'امتیاز شما',
+      commentLabel: 'متن نظر شما',
+      commentPlaceholder: 'تجربه خود از کیفیت کار دست هنرمندان، بسته‌بندی و ارسال را بنویسید...',
+      submitReviewButton: 'ثبت نظر',
+      submittingReview: 'در حال ثبت نظر...',
+      reviewSuccessMessage:
+        'سپاسگزاریم! نظر شما ثبت شد و پس از تایید مدیر سوزن در صفحه نمایش داده می‌شود.',
+      reviewValidationError: 'لطفاً نام، شهر یا کشور و نظر خود (حداقل ۵ حرف) را وارد کنید.',
+      payoutKicker: 'شفافیت و حمایت از مردان و زنان صنعت‌گر',
+      payoutTitle: 'اطمینان مستقیم دوزندگان و فروشندگان از دریافت پول',
+      payoutSubtitle:
+        'دوزندگان، بافندگان، هنرمندان و فروشندگان در سراسر افغانستان مستقیماً به خریداران اطمینان می‌دهند که دستمزد و مبلغ فروش خود را به‌طور کامل و مطمئن دریافت کرده‌اند.',
+      payoutMissionBanner:
+        'سوزن برای کمک به معیشت مردان و زنان صنعت‌گر افغانستان ساخته شده است. پیام‌های مستقیم خود هنرمندان درباره دریافت دستمزدشان را اینجا بخوانید.',
+      noPayoutsYet: 'تاییدیه‌های دریافت پول ثبت‌شده توسط دوزندگان و هنرمندان پس از تایید اینجا نمایش داده می‌شوند.',
+      verifiedBadge: 'تایید دریافت پول توسط هنرمند',
+      postPayoutCta: 'هنرمند هستید؟ تاییدیه دریافت پول خود را ثبت کنید',
+      producerPayoutKicker: 'اطمینان‌بخشی مستقیم به خریداران',
+      producerPayoutTitle: 'تایید دریافت پول توسط دوزنده یا فروشنده (برای اطمینان خریدار)',
+      producerPayoutSubtitle:
+        'اگر دوزنده، بافنده، هنرمند یا فروشنده‌ای هستید که پول کار خود را از سوزن دریافت کرده‌اید، پیام خود را ثبت کنید تا خریداران در سراسر دنیا با خیال راحت از مردان و زنان صنعت‌گر حمایت کنند.',
+      artisanNameLabel: 'نام دوزنده، هنرمند یا کارگاه',
+      artisanLocationLabel: 'ولایت / شهر',
+      artisanLocationPlaceholder: 'مثلاً کابل، هرات، مزارشریف یا قندهار',
+      craftItemLabel: 'نام کار یا محصول تحویل‌داده‌شده',
+      craftItemPlaceholder: 'مثلاً لباس خامک‌دوزی یا قالین دست‌باف',
+      amountNoteLabel: 'مبلغ یا توضیح پرداخت (اختیاری)',
+      amountNotePlaceholder: 'مثلاً مبلغ کامل دستمزد دریافت شد',
+      artisanContactLabel: 'شماره تماس یا آیدی پیام‌رسان (محرمانه برای تایید مدیر)',
+      confirmationMessageLabel: 'پیام مستقیم شما به خریداران درباره دریافت پول',
+      confirmationMessagePlaceholder:
+        'به خریداران اطمینان بدهید که پول سفارش یا نمونه کار خود را کامل و بدون مشکل دریافت کرده‌اید...',
+      submitPayoutButton: 'ارسال پیام اطمینان دریافت پول برای خریداران',
+      submittingPayout: 'در حال ثبت تاییدیه...',
+      payoutSuccessMessage:
+        'پیام اطمینان شما ثبت شد! پس از تایید مدیر سوزن، مستقیماً برای همه خریداران نمایش داده می‌شود.',
+      payoutValidationError:
+        'لطفاً نام هنرمند، شهر، نام محصول، شماره تماس (حداقل ۳ حرف) و پیام اطمینان (حداقل ۵ حرف) را کامل وارد کنید.',
+      myPayoutConfirmationsTitle: 'تاییدیه‌های دریافت پول ثبت‌شده شما',
+      statusLabels: {
+        pending: 'در انتظار تایید مدیر',
+        approved: 'منتشرشده برای خریداران',
+        rejected: 'مخفی / نیازمند اصلاح',
+      },
+    },
+  },
+  ps: {
+    brandName: 'سوزن',
+    nav: {
+      collection: 'د پېرودونکو برخه',
+      producers: 'د تولیدوونکو برخه',
+      story: 'زموږ کیسه',
+      contact: 'اړیکه',
+    },
+    menu: {
+      buttonLabel: 'غوراوي',
+      languageLabel: 'د سایټ ژبه',
+      portalsTitle: 'اصلي برخې',
+      exploreTitle: 'د پلورنځي برخې',
+      accountTitle: 'حساب او اپلیکیشن',
+      customOrders: 'ځانګړی لاس جوړ سفارش',
+      reviewsAndTrust: 'نظرونه او د پیسو ډاډ',
+      backToStore: 'بېرته پلورنځي ته',
+    },
+    sections: {
+      buyersTab: 'د پېرودونکو او پیرود برخه',
+      producersTab: 'د صنعتګرانو او تولیدوونکو برخه',
+      adminTab: 'د مدیر عمومي کنټرول پینل',
+      signIn: 'ننوتل',
+      signOut: 'وتل',
+      signedInAs: 'کارن:',
+      myOrdersButton: 'زما سفارشونه',
+    },
+    langToggleLabel: 'پښتو',
+    bagButton: 'کڅوړه',
+    hero: {
+      kicker: 'کابل · هرات · بدخشان',
+      headline: 'اصیل افغاني لاسي صنایع د نړۍ هر ګوټ ته ستاسو کور ته',
+      subheadline:
+        'لاس اوبدل شوې قالینې، د کندهار ظریف خامک، د بدخشان لاجورد او سپین زر، او د استالف خاورین لوښي؛ نېغ په نېغه د افغان صنعتګرانو له لاسونو څخه د سوزن تر باوري مدیریت لاندې نړیوال لېږد.',
+      ctaPrimary: 'محصولات وګورئ',
+      ctaProducer: 'نمونه ثبت کړئ (صنعتګران)',
+      imageAlt:
+        'د افغانستان اصیل لاسي صنایع لکه لاجوردي قالین، د بدخشان لاجورد او سپین زر، ورېښمین خامک او د استالف خاورین منګی',
+      provenance: [
+        { value: '۱۰۰٪', label: 'اصلي لاس جوړ تضمین' },
+        { value: '+۱۴۰', label: 'همکارې مېرمنې صنعتګرې' },
+        { value: '+۴۵', label: 'هېوادونو ته لېږد' },
+        { value: '۴ تر ۷ ورځې', label: 'بیمه شوی DHL لېږد' },
+      ],
+    },
+    catalog: {
+      heading: 'د سوزن غوره لاسي صنایع',
+      subheading:
+        'هر اثر د سوزن د مدیر تر کتنې او تایید وروسته له خوندي نړیوال بسته بندۍ سره ټولې نړۍ ته لېږل کېږي.',
+      categories: {
+        all: 'ټول محصولات',
+        carpets: 'لاس اوبدل شوې قالینې او گلیم',
+        embroidery: 'ستن‌کاري، خامک او دودیز کالي',
+        jewelry: 'د سپینو زرو او لاجوردو ګاڼې',
+        pottery: 'خاورین او لرګین لوښي',
+      },
+      addToBag: 'کڅوړې ته یې واچوئ',
+      addedNotice: 'کڅوړې ته زیات شو',
+      viewDetails: 'بشپړ جزیات',
+      usdSuffix: 'ډالر',
+      emptyCategory: 'اوسمهال په دې کټګورۍ کې کوم اثر نه دی ثبت شوی.',
+      artisanLabel: 'جوړوونکی:',
+    },
+    modal: {
+      artisanLabel: 'صنعتګر / کارځای',
+      originLabel: 'د جوړولو سیمه',
+      materialLabel: 'توکي او د جوړولو هنر',
+      dimensionsLabel: 'اندازه',
+      stockLabel: 'شتون شمېر',
+      availabilityLabel: 'د چمتووالي حالت',
+      close: 'تړل',
+    },
+    cart: {
+      title: 'ستاسو د پیرود کڅوړه',
+      emptyTitle: 'ستاسو کڅوړه تشه ده',
+      emptyText:
+        'لاس اوبدل شوې قالینې، ورېښمین خامک او د بدخشان لاجوردو ګاڼې وګورئ.',
+      browseAction: 'محصولات وګورئ',
+      subtotal: 'ټول مجموعه',
+      shippingNote: 'له ۵۰۰ ډالرو پورته سفارشونو لپاره د DHL Express لېږد وړیا دی.',
+      freeShippingUnlocked: 'ستاسو لپاره وړیا DHL Express نړیوال لېږد فعال شو.',
+      freeShippingRemaining: 'د ${amount} ډالرو نورو په زیاتولو سره DHL Express لېږد وړیا کېږي.',
+      remove: 'لرې کول',
+      proceedCheckout: 'پیرود بشپړول او سفارش ثبتول',
+      closeCart: 'کڅوړه تړل',
+    },
+    checkout: {
+      title: 'نړیوال سفارش ثبتول',
+      subtitle: 'د پیسو تادیه او نړیوال لېږد نېغ په نېغه د سوزن د مدیر تر څارنې لاندې ترسره کېږي.',
+      backToBag: 'بېرته کڅوړې ته',
+      authNoticeTitle: 'د پېرودونکي حساب تایید',
+      authNoticeText:
+        'د خوندي سفارش ثبتولو او د پیسو او DHL تعقیب کوډ کتنې لپاره خپل ګوګل حساب ته ننوځئ.',
+      authButton: 'له ګوګل سره ننوتل او دوام ورکول',
+      fullNameLabel: 'بشپړ نوم',
+      fullNamePlaceholder: 'زرغونه احمدزۍ',
+      emailLabel: 'برېښنالیک (ایمیل)',
+      emailPlaceholder: 'zarghuna@example.com',
+      whatsappLabel: 'واټساپ شمېره',
+      whatsappPlaceholder: '+49 170 1234567',
+      countryLabel: 'د لېږد هېواد',
+      addressLabel: 'بشپړ پته او پوستي کوډ',
+      addressPlaceholder: 'کوڅه، د کور شمېره، ښار، ولایت او پوستي کوډ',
+      shippingMethodLabel: 'د نړیوال لېږد طریقه',
+      paymentMethodLabel: 'د پیسو تادیې طریقه',
+      paymentOptions: {
+        whatsapp_deposit: {
+          name: 'له مدیر سره په واټساپ کې مستقیمه همغږي (+93764961324)',
+          detail: 'تایید شوی بل او د تادیې لارښوونې نېغ په نېغه له مدیر څخه ترلاسه کړئ',
+        },
+        direct_transfer: {
+          name: 'نړیوال بانکي حواله یا صرافي',
+          detail: 'د سفارش تر ثبت وروسته مدیر درته د بانک یا صرافۍ معلومات درکوي',
+        },
+      },
+      shippingOptions: {
+        dhl_express: {
+          name: 'چټک نړیوال پوست DHL Express',
+          eta: '۴ تر ۷ کاري ورځې · له بیمې او تعقیب کوډ سره',
+          feeUsd: 45,
+        },
+        air_freight: {
+          name: 'ثبت شوی هوايي پوست / آرامکس (Aramex)',
+          eta: '۱۰ تر ۱۴ کاري ورځې · له تعقیب کوډ سره هوايي کڅوړه',
+          feeUsd: 22,
+        },
+      },
+      freeLabel: 'وړیا',
+      orderSummary: 'د سفارش لنډیز',
+      subtotalLabel: 'د محصولاتو مجموعه',
+      shippingLabel: 'نړیوال لېږد لګښت',
+      totalLabel: 'وروستۍ مجموعه',
+      submitOrder: 'سفارش تایید او ثبتول',
+      submitting: 'سفارش ثبتېږي...',
+      validationError: 'مهرباني وکړئ د نړیوال لېږد ټول اړین معلومات بشپړ کړئ.',
+      countries: [
+        'United States (متحده ایالات)',
+        'United Kingdom (بریتانیا)',
+        'Germany (جرمني)',
+        'Canada (کاناډا)',
+        'Australia (اسټرالیا)',
+        'United Arab Emirates (متحده عربي امارات)',
+        'France (فرانسه)',
+        'Netherlands (هالنډ)',
+        'Switzerland (سویس)',
+        'Sweden (سویډن)',
+        'Japan (جاپان)',
+        'Turkey (ترکیه)',
+        'د نړۍ نور هېوادونه',
+      ],
+      confirmation: {
+        kicker: 'ستاسو سفارش ثبت شو',
+        title: 'د افغان صنعتګرانو له ملاتړ څخه مننه',
+        message:
+          'ستاسو سفارش د سوزن په مرکزي سیسټم کې ثبت شو. مدیر به له تاسو سره د واټساپ (+93764961324) او ایمیل له لارې اړیکه ونیسي.',
+        orderNumberLabel: 'د سفارش کوډ',
+        destinationLabel: 'د لېږد هېواد',
+        carrierLabel: 'د لېږد طریقه',
+        managerContactLabel: 'د مدیر واټساپ',
+        whatsappFollowup: 'مدیر ته په واټساپ کې د سفارش کوډ ولېږئ',
+        continueShopping: 'بېرته پلورنځي ته',
+      },
+    },
+    producerPortal: {
+      kicker: 'لومړۍ برخه · تولیدوونکي او صنعتګران',
+      title: 'د صنعتګرانو د نمونو ثبتولو برخه',
+      subtitle:
+        'په ټول افغانستان کې ګران صنعتګران، قالین اوبدونکي، خامک‌دوزان، زرګران او کلالان پرته له ګوګل حساب څخه یوازې د واټساپ، ټیلیګرام، انسټاګرام، فیسبوک یا ټیلیفون شمېرې په وسیله خپلې نمونې ثبتولی شي.',
+      optionalGoogleNote: 'اختیاري: که ګوګل حساب لرئ ننوتلی شئ ترڅو مو نمونې پر هر موبایل خوندي وي.',
+      signInButton: 'له ګوګل سره ننوتل (اختیاري)',
+      contactPlatformLabel: 'له مدیر سره د اړیکې لپاره ستاسو غوره پیغام‌رسونکی',
+      contactPlatforms: {
+        whatsapp: 'واټساپ (WhatsApp)',
+        telegram: 'ټیلیګرام (Telegram)',
+        instagram: 'انسټاګرام (Instagram)',
+        facebook: 'فیسبوک (Facebook)',
+        phone: 'مستقیم ټیلیفون',
+        google: 'ګوګل حساب',
+      },
+      contactHandlePlaceholder: {
+        whatsapp: '0701234567 یا +93701234567',
+        telegram: '@username یا د ټیلیګرام شمېره',
+        instagram: '@page_name',
+        facebook: 'د فیسبوک نوم یا لینک',
+        phone: '0701234567',
+        google: 'example@gmail.com',
+      },
+      formTitle: 'نوې لاس جوړه شوې نمونه ثبت کړئ',
+      editTitle: 'د نمونې سمول',
+      artisanNameLabel: 'د صنعتګر یا کارځای نوم',
+      artisanWhatsappLabel: 'د اړیکې شمېره یا آیډي (یوازې مدیر ته پټ ساتل کېږي)',
+      categoryLabel: 'د هنر کټګوري',
+      nameFaLabel: 'د محصول نوم (پښتو / دري)',
+      nameEnLabel: 'د محصول نوم (انګلیسي - اختیاري)',
+      originFaLabel: 'د جوړولو ولایت / سیمه (پښتو / دري)',
+      originEnLabel: 'د جوړولو سیمه (انګلیسي - اختیاري)',
+      materialFaLabel: 'توکي او د جوړولو طریقه (پښتو / دري)',
+      materialEnLabel: 'توکي او طریقه (انګلیسي - اختیاري)',
+      dimensionsLabel: 'اندازه او وزن',
+      priceUsdLabel: 'د پلور وړاندیز شوې بیه (ډالر USD)',
+      wholesaleCostLabel: 'د تولیدوونکي خالصه برخه (ډالر)',
+      stockCountLabel: 'شتون شمېر',
+      availabilityLabel: 'د چمتووالي حالت',
+      craftNoteFaLabel: 'د هنر په اړه لنډ معلومات (پښتو / دري)',
+      craftNoteEnLabel: 'لنډ معلومات (انګلیسي - اختیاري)',
+      fullStoryFaLabel: 'بشپړ جزیات او د کار کیسه (پښتو / دري)',
+      fullStoryEnLabel: 'بشپړه کیسه (انګلیسي - اختیاري)',
+      imageLabel: 'د نمونې انځور',
+      uploadPhotoButton: 'له موبایل یا کمپیوټر څخه انځور غوره کړئ',
+      imageUrlPlaceholder: 'یا د انځور لینک دلته ولیکئ...',
+      submitButton: 'د مدیر تایید ته نمونه ولېږئ',
+      updateButton: 'بدلونونه خوندي کول',
+      cancelEditButton: 'سمون لغوه کول',
+      submitting: 'نمونه ثبتېږي...',
+      submittedSuccess:
+        'ستاسو لاس جوړه شوې نمونه له ټولو جزیاتو سره ثبت شوه او د سوزن مدیر ته د کتنې لپاره ولېږل شوه.',
+      myListingsTitle: 'ستاسو ثبت شوې نمونې',
+      noListingsYet: 'تاسو تر اوسه کومه نمونه نه ده ثبت کړې.',
+      editAction: 'سمول',
+      deleteAction: 'حذف',
+      statusLabels: {
+        pending: 'د مدیر تایید ته منتظر',
+        approved: 'په پلورنځي کې خپره شوې',
+        rejected: 'سمون ته اړتیا لري',
+      },
+    },
+    adminPortal: {
+      kicker: 'د مدیر مرکزي پینل',
+      title: 'د سوزن مرکزي اداره',
+      subtitle:
+        'د نمونو تایید، زیاتول او حذفول، د پېرودونکو د پیسو تایید، تولیدوونکو ته تصفیه او د نړیوال لېږد مدیریت.',
+      metrics: {
+        published: 'خپرې شوې نمونې',
+        pending: 'د تایید په تمه',
+        ordersCount: 'ټول سفارشونه',
+        collectedRevenue: 'تایید شوې پیسې',
+        awaitingPayment: 'د پیسو په تمه',
+      },
+      tabs: {
+        orders: 'سفارشونه، پیسې او لېږد',
+        catalog: 'نمونې او د تولیدوونکو تایید',
+        customRequests: 'ځانګړي سفارشونه او وړاندیزونه',
+        trust: 'نظرونه او د پیسو ډاډ',
+        settings: 'د مدیر اړیکې او پیسو تنظیمات',
+      },
+      seedShowcaseButton: 'په ډیټابیس کې ۵ بنسټیزې نمونې ثبتول',
+      addNewProductButton: 'نېغ په نېغه نوې نمونه زیاتول',
+      ordersEmpty: 'تر اوسه کوم نړیوال سفارش نه دی ثبت شوی.',
+      orderCustomerLabel: 'پېرودونکی',
+      orderAddressLabel: 'د لېږد پته',
+      orderItemsLabel: 'سفارش شوي توکي',
+      paymentStatusLabel: 'د پیسو حالت',
+      shippingStatusLabel: 'د لېږد حالت',
+      trackingCodeLabel: 'د DHL / هوايي تعقیب کوډ',
+      adminNotesLabel: 'د مدیر یادښت',
+      saveOrderButton: 'بدلونونه خوندي کول',
+      deleteOrderButton: 'سفارش حذفول',
+      contactBuyerWhatsapp: 'پېرودونکي ته واټساپ',
+      paymentStatuses: {
+        awaiting_payment: 'د پیسو په تمه',
+        paid_verified: 'پیسې ترلاسه او تایید شوې',
+        payout_settled: 'تولیدوونکي ته پیسې ورکړل شوې',
+      },
+      shippingStatuses: {
+        pending_review: 'د کتنې په تمه',
+        packed_kabul: 'په کابل کې بسته بندي شوی',
+        shipped_dhl: 'لېږل شوی (DHL / هوايي)',
+        delivered: 'پېرودونکي ته رسېدلی',
+      },
+      approveButton: 'تایید او خپرول',
+      rejectButton: 'پټول / ردول',
+      deleteProductButton: 'نمونه حذفول',
+      editProductButton: 'سمول',
+      privateProducerInfo: 'د تولیدوونکي پټ معلومات',
+      wholesaleLabel: 'د تولیدوونکي برخه',
+      contactProducerWhatsapp: 'تولیدوونکي ته واټساپ',
+      settingsTitle: 'د مدیر اړیکې او د پیسو لارښوونې',
+      managerWhatsappLabel: 'د مدیر واټساپ شمېره',
+      managerEmailLabel: 'د مدیر ایمیل',
+      paymentInstructionsEnLabel: 'د تادیې لارښود (انګلیسي)',
+      paymentInstructionsFaLabel: 'د تادیې لارښود (فارسی / پښتو)',
+      saveSettingsButton: 'تنظیمات خوندي کول',
+      savedNotice: 'په بریالیتوب خوندي شو.',
+      customRequestsEmpty: 'تر اوسه کوم ځانګړی سفارش نه دی ثبت شوی.',
+      loadBuyerAndOffersButton: 'د پېرودونکي اړیکه او د صنعتګرانو وړاندیزونه کتل',
+      buyerPrivateContactLabel: 'د پېرودونکي پټه اړیکه',
+      producerOffersLabel: 'د صنعتګرانو غوښتنلیکونه',
+      noOffersYet: 'تر اوسه کوم صنعتګر دې سفارش ته وړاندیز نه دی کړی.',
+      selectOfferButton: 'دا صنعتګر غوره کول او سفارش سپارل',
+      deleteRequestButton: 'سفارش حذفول',
+      assignedArtisanLabel: 'ټاکل شوی صنعتګر',
+      requestStatusLabel: 'د سفارش حالت',
+      saveRequestStatusButton: 'حالت خوندي کول',
+      reviewsSectionTitle: 'د پېرودونکو نظرونه او ستوري',
+      payoutSectionTitle: 'د صنعتګرانو د پیسو ترلاسه کولو مستقیم تاییدونه',
+      noReviewsAdmin: 'تر اوسه کوم نظر نه دی ثبت شوی.',
+      noPayoutsAdmin: 'تر اوسه د پیسو ترلاسه کولو کوم تایید نه دی ثبت شوی.',
+      loadArtisanContactButton: 'د تایید پټه شمېره کتل',
+      approveTrustButton: 'تایید او خپرول',
+      rejectTrustButton: 'پټول / ردول',
+      deleteTrustButton: 'بشپړ حذفول',
+    },
+    customRequests: {
+      buyerKicker: 'د پېرودونکو ځانګړي سفارشونه',
+      buyerTitle: 'په خپله خوښه د لاس جوړ محصول سفارش ورکړئ',
+      buyerSubtitle:
+        'اندازه، سایز، رنګ، وړاندیز شوې بیه او د جوړولو نېټه ولیکئ. هر تولیدوونکی چې ستاسو سفارش ومني، سفارش د هغه په نوم بندېږي او مدیر یې همغږي کوي.',
+      ctaScrollButton: 'ځانګړی سفارش ثبت کړئ',
+      formTitle: 'د ځانګړي سفارش فورم',
+      categoryLabel: 'د محصول کټګوري',
+      titleLabel: 'د محصول نوم یا سرلیک',
+      titlePlaceholder: 'لکه د خال محمدي په طرحه ځانګړې قالین',
+      dimensionsLabel: 'د محصول اندازه',
+      dimensionsPlaceholder: 'لکه ۲۵۰ × ۱۸۰ سانتي متره',
+      sizeLabel: 'سایز',
+      sizePlaceholder: 'لکه لوی / M سایز / ۷ شمېره',
+      colorLabel: 'رنګونه',
+      colorPlaceholder: 'لکه لاجوردي نیلي، تیاره سور او کریم',
+      targetDateLabel: 'د جوړولو او سپارلو نېټه',
+      specsLabel: 'اضافي جزیات او د طرحې یادښت',
+      specsPlaceholder: 'د توکو، نقشونو یا کوم بل مهم شرط بشپړ جزیات ولیکئ...',
+      budgetLabel: 'وړاندیز شوې بیه (ډالر USD)',
+      countryLabel: 'د لېږد هېواد',
+      referencePhotoLabel: 'د نمونې انځور (اختیاري)',
+      uploadPhotoButton: 'انځور پورته کول',
+      buyerNameLabel: 'ستاسو نوم (مدیر ته پټ)',
+      buyerNamePlaceholder: 'زرغونه احمدزۍ',
+      buyerWhatsappLabel: 'ستاسو واټساپ یا ټیلیګرام (مدیر ته پټ)',
+      buyerWhatsappPlaceholder: '+49 170 1234567',
+      buyerEmailLabel: 'ایمیل (اختیاري)',
+      buyerEmailPlaceholder: 'zarghuna@example.com',
+      submitButton: 'صنعتګرانو ته ځانګړی سفارش خپرول',
+      submitting: 'سفارش خپرېږي...',
+      validationError:
+        'مهرباني وکړئ سرلیک، اندازه، سایز، رنګ، بیه، نېټه، جزیات، خپل نوم او واټساپ بشپړ ولیکئ.',
+      successMessage:
+        'ستاسو ځانګړی سفارش خپور شو. هر صنعتګر چې یې ومني، سفارش ورته بندېږي او مدیر اړیکه نیسي.',
+      boardTitle: 'د پېرودونکو ځانګړي سفارشونه',
+      boardEmpty: 'اوسمهال کوم ځانګړی سفارش نه دی ثبت شوی.',
+      dimensionsPrefix: 'اندازه:',
+      sizePrefix: 'سایز:',
+      colorPrefix: 'رنګ:',
+      budgetPrefix: 'وړاندیز شوې بیه:',
+      destinationPrefix: 'هېواد:',
+      targetDatePrefix: 'د جوړولو نېټه:',
+      assignedToPrefix: 'سفارش بند شو · صنعتګر:',
+      producerBoardKicker: 'د پېرودونکو ځانګړي سفارشونه',
+      producerBoardTitle: 'د جوړولو لپاره شته ځانګړي سفارشونه',
+      producerBoardSubtitle:
+        'اندازه، سایز، رنګ، بیه او نېټه وګورئ. هر تولیدوونکی چې یو سفارش ومني، سمدستي د نورو لپاره بندېږي (بې له ګوګل حسابه).',
+      producerBoardEmpty: 'تر اوسه کوم ځانګړی سفارش نه دی ثبت شوی.',
+      offerButton: 'سفارش منل (بندول)',
+      cancelOfferButton: 'فورم تړل',
+      offerFormTitle: 'د سفارش د منلو تایید',
+      quotedPriceLabel: 'د جوړولو تایید شوې بیه (ډالر USD)',
+      estimatedDaysLabel: 'د جوړولو ورځې',
+      offerNoteLabel: 'د توکو او نېټې په اړه ژمنه',
+      offerNotePlaceholder: 'ولیکئ چې په کومو توکو او کومه موده کې یې چمتو کوئ...',
+      submitOfferButton: 'سفارش منل او نورو ته بندول',
+      submittingOffer: 'ثبتېږي...',
+      offerSuccessMessage:
+        'سفارش ستاسو په نوم ثبت او بند شو! د سوزن مدیر به له تاسو سره اړیکه ونیسي.',
+      offerValidationError:
+        'مهرباني وکړئ د کارځای نوم، اړیکه، بیه، ورځې او یادښت ولیکئ.',
+      offerSentBadge: 'تاسو منلی دی',
+      requestStatuses: {
+        open: 'د صنعتګر د منلو لپاره خلاص',
+        assigned: 'بند شوی · صنعتګر ته سپارل شوی',
+        completed: 'بشپړ شوی',
+        closed: 'بند شوی',
+      },
+      offerStatuses: {
+        submitted: 'سپارل شوی',
+        selected: 'منل شوی او سپارل شوی',
+        declined: 'نه دی غوره شوی',
+      },
+    },
+    buyerOrders: {
+      title: 'زما نړیوال سفارشونه',
+      empty: 'تاسو تر اوسه په دې حساب کوم سفارش نه دی ثبت کړی.',
+      close: 'تړل',
+      trackingLabel: 'د تعقیب کوډ',
+    },
+    about: {
+      kicker: 'د سوزن په اړه',
+      title: 'د افغانستان د اصیل هنر ملاتړ',
+      lead: 'سوزن نړۍ ته د افغاني اصیل هنر د ښودلو یوه لاره او د افغان صنعتګرانو او هنرپالو د نښلولو یو پل دی.',
+      body: '',
+      pillars: [
+        {
+          title: '۱. سل په سلو کې لاس جوړ او طبیعي',
+          detail: '',
+        },
+        {
+          title: '۲. له دودیزو توکو او وسایلو جوړ شوی',
+          detail: '',
+        },
+        {
+          title: '۳. د نړۍ ډېرو هېوادونو ته لېږد',
+          detail: '',
+        },
+      ],
+    },
+    footer: {
+      tagline:
+        'د افغانستان اصیل لاسي صنایع؛ لاس اوبدل شوې قالینې، ورېښمین خامک، د لاجوردو ګاڼې او خاورین لوښي ټولې نړۍ ته.',
+      quickLinksTitle: 'چټک لینکونه',
+      contactTitle: 'له مدیر سره مستقیمه اړیکه',
+      dispatchLocation: 'مرکزي دفتر او لېږد: کابل، افغانستان',
+      emailAddress: 'mohammadinasrullah65@gmail.com',
+      whatsappButton: 'د مدیر واټساپ (+93764961324)',
+      shippingTitle: 'نړیوال لېږد او اصالت',
+      shippingEmblems: [
+        'چټک پوست DHL Express',
+        'بیمه شوی هوايي لېږد',
+        'د لاس جوړ اصالت سند',
+      ],
+      copyright: '© ۲۰۲۶ د سوزن هنري ټولنه. ټول حقونه خوندي دي.',
+    },
+    pwa: {
+      installButton: 'اپلیکیشن نصب کړئ',
+      installIosButton: 'اپلیکیشن نصب کړئ',
+      iosModalTitle: 'په آیفون او آیپډ کې سوزن نصب کړئ',
+      iosStep1: '۱. د سفاري په لاندې برخه کې د شریکولو تڼۍ ووهئ.',
+      iosStep2: '۲. لاندې راشئ او کور پاڼې ته زیاتول غوره کړئ.',
+      iosClose: 'تړل',
+      offlineBanner: 'آفلاین حالت — خوندي شوي معلومات ښودل کېږي.',
+    },
+    trust: {
+      reviewsKicker: 'د پېرودونکو نظرونه',
+      reviewsTitle: 'د پېرودونکو رضایت او ستوري',
+      reviewsSubtitle:
+        'په بېلابېلو هېوادونو کې د پېرودونکو نظرونه د کار کیفیت، بسته بندۍ او لېږد په اړه.',
+      averageRatingLabel: 'منځنی امتیاز',
+      reviewsCountLabel: 'تایید شوي نظرونه',
+      noReviewsYet: 'تر اوسه کوم نظر نه دی ثبت شوی؛ تاسو لومړی نظر ثبت کړئ.',
+      writeReviewTitle: 'خپل نظر ولیکئ',
+      reviewerNameLabel: 'ستاسو نوم',
+      reviewerNamePlaceholder: 'لکه ملالۍ یا احمد',
+      reviewerCountryLabel: 'ښار / هېواد',
+      reviewerCountryPlaceholder: 'لکه لندن، بریتانیا',
+      purchasedCraftLabel: 'پیرودل شوی محصول (اختیاري)',
+      purchasedCraftPlaceholder: 'لکه خال محمدي قالین یا خامک شال',
+      ratingLabel: 'ستاسو امتیاز',
+      commentLabel: 'ستاسو نظر',
+      commentPlaceholder: 'د صنعتګر د لاس کار، بسته بندۍ او لېږد په اړه خپله تجربه ولیکئ...',
+      submitReviewButton: 'نظر ثبت کړئ',
+      submittingReview: 'نظر ثبتېږي...',
+      reviewSuccessMessage:
+        'مننه! ستاسو نظر ثبت شو او د سوزن د مدیر تر تایید وروسته به دلته ښکاره شي.',
+      reviewValidationError: 'مهرباني وکړئ نوم، ښار یا هېواد او لږ تر لږه د ۵ تورو نظر ولیکئ.',
+      payoutKicker: 'د نارینه او ښځینه صنعتګرانو ملاتړ او روڼتیا',
+      payoutTitle: 'د پیسو د ترلاسه کولو په اړه د ګنډونکو او پلورونکو مستقیم ډاډ',
+      payoutSubtitle:
+        'په ټول افغانستان کې ګنډونکي، اوبدونکي، هنرمندان او پلورونکي نېغ په نېغه پېرودونکو ته ډاډ ورکوي چې خپلې پیسې او حق الزحمه یې په بشپړه توګه ترلاسه کړې ده.',
+      payoutMissionBanner:
+        'سوزن د افغانستان د نارینه او ښځینه صنعتګرانو د مرستې لپاره جوړ شوی دی. دلته د پېسو د ترلاسه کولو په اړه د خپله هنرمندانو مستقیم پیغامونه ولولئ.',
+      noPayoutsYet: 'د ګنډونکو او صنعتګرانو د پیسو تاییدونه به تر کتلو وروسته دلته ښکاره شي.',
+      verifiedBadge: 'د صنعتګر لخوا د پیسو ترلاسه کول تایید شول',
+      postPayoutCta: 'آیا صنعتګر یاست؟ د پیسو ترلاسه کول تایید کړئ',
+      producerPayoutKicker: 'پېرودونکو ته مستقیم ډاډ',
+      producerPayoutTitle: 'د ګنډونکي یا پلورونکي لخوا د پیسو ترلاسه کولو تایید',
+      producerPayoutSubtitle:
+        'که تاسو ګنډونکی، اوبدونکی، هنرمند یا پلورونکی یاست او د سوزن له لارې مو خپلې پیسې ترلاسه کړې دي، پېرودونکو ته خپل پیغام ولیکئ ترڅو دوی په پوره ډاډ له افغان صنعتګرانو ملاتړ وکړي.',
+      artisanNameLabel: 'د ګنډونکي، هنرمند یا کارځای نوم',
+      artisanLocationLabel: 'ولایت / ښار',
+      artisanLocationPlaceholder: 'لکه کندهار، هرات، کابل یا مزارشریف',
+      craftItemLabel: 'جوړ شوی یا پلورل شوی محصول',
+      craftItemPlaceholder: 'لکه خامک‌دوزي کالي یا لاس اوبدل شوې قالین',
+      amountNoteLabel: 'د ترلاسه شویو پیسو یادښت (اختیاري)',
+      amountNotePlaceholder: 'لکه بشپړې پیسې او حق الزحمه ترلاسه شوه',
+      artisanContactLabel: 'ستاسو د اړیکې شمېره یا آیډي (مدیر ته پټ)',
+      confirmationMessageLabel: 'پېرودونکو ته ستاسو مستقیم پیغام',
+      confirmationMessagePlaceholder:
+        'پېرودونکو ته په رښتینولۍ ډاډ ورکړئ چې ستاسو د کار پیسې مو په سمه توګه ترلاسه کړې دي...',
+      submitPayoutButton: 'پېرودونکو ته د پیسو ترلاسه کولو ډاډ خپور کړئ',
+      submittingPayout: 'تایید لېږل کېږي...',
+      payoutSuccessMessage:
+        'ستاسو د پیسو د ترلاسه کولو تایید ثبت شو! د مدیر تر کتنې وروسته به ټولو پېرودونکو ته ښکاره شي.',
+      payoutValidationError:
+        'مهرباني وکړئ نوم، ښار، محصول، اړیکه (لږ تر لږه ۳ توري) او پیغام (لږ تر لږه ۵ توري) بشپړ ولیکئ.',
+      myPayoutConfirmationsTitle: 'ستاسو ثبت شوي د پیسو تاییدونه',
+      statusLabels: {
+        pending: 'د مدیر تایید ته منتظر',
+        approved: 'پېرودونکو ته خپور شوی',
+        rejected: 'پټ / سمون ته اړتیا لري',
+      },
     },
   },
 };
