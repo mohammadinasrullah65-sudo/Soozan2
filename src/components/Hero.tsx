@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDownLeft, ArrowDownRight } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { isRtlLanguage } from '../lib/i18n';
 import { Language } from '../types/store';
 
 interface HeroProps {
@@ -13,7 +14,7 @@ const HERO_IMAGE_PATH = '/src/assets/images/hero_soozan_atelier_1796371360403.jp
 
 export function Hero({ lang, copy, onOpenProducers }: HeroProps) {
   const [imgError, setImgError] = useState(false);
-  const ArrowIcon = lang === 'fa' ? ArrowDownLeft : ArrowDownRight;
+  const ArrowIcon = isRtlLanguage(lang) ? ArrowDownLeft : ArrowDownRight;
 
   return (
     <section id="top" className="border-b border-[#E6DFD2] bg-[#FAF7F2]">

@@ -4,22 +4,28 @@ import {
   Database,
   DollarSign,
   Eye,
+  HandHeart,
   MessageCircle,
   PackageCheck,
   Plus,
   Save,
   Shield,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
   assignCustomRequestAdmin,
   createProductWithContact,
   deleteCustomRequestAdmin,
   deleteOrderAdmin,
+  deletePayoutConfirmationAdmin,
   deleteProductListing,
+  deleteReviewAdmin,
   getCustomRequestContact,
+  getPayoutConfirmationContact,
   getPrivateProducerContact,
   listCustomOffersAdmin,
   sanitizeDocId,
@@ -27,7 +33,9 @@ import {
   seedInitialShowcaseProducts,
   updateCustomRequestStatusAdmin,
   updateOrderAdmin,
+  updatePayoutConfirmationAdmin,
   updateProductListing,
+  updateReviewAdmin,
 } from '../lib/firestoreStore';
 import {
   CategoryId,
@@ -35,9 +43,12 @@ import {
   CustomRequest,
   CustomRequestContact,
   CustomRequestStatus,
+  CustomerReview,
   Language,
   OrderRecord,
   PaymentStatus,
+  PayoutConfirmation,
+  PayoutConfirmationContact,
   ProducerPrivateContact,
   Product,
   ShippingStatus,
@@ -51,11 +62,13 @@ interface AdminPortalProps {
   products: Product[];
   orders: OrderRecord[];
   customRequests: CustomRequest[];
+  reviews: CustomerReview[];
+  payoutConfirmations: PayoutConfirmation[];
   storeSettings: StoreSettings;
   hasFirestoreProducts: boolean;
 }
 
-type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'settings';
+type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'trust' | 'settings';
 
 export function AdminPortal({
   lang,
@@ -64,11 +77,16 @@ export function AdminPortal({
   products,
   orders,
   customRequests,
+  reviews,
+  payoutConfirmations,
   storeSettings,
   hasFirestoreProducts,
 }: AdminPortalProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [privateContacts, setPrivateContacts] = useState<Record<string, ProducerPrivateContact | null>>({});
+  const [payoutContacts, setPayoutContacts] = useState<
+    Record<string, PayoutConfirmationContact | null>
+  >({});
   const [requestContacts, setRequestContacts] = useState<Record<string, CustomRequestContact | null>>({});
   const [requestOffers, setRequestOffers] = useState<Record<string, CustomOffer[]>>({});
   const [requestEdits, setRequestEdits] = useState<
@@ -158,6 +176,12 @@ export function AdminPortal({
     e.preventDefault();
     if (!newNameFa.trim() && !newNameEn.trim()) return;
     const id = sanitizeDocId('soozan');
+    const baseNameEn = (newNameEn || newNameFa).trim();
+    const baseNameFa = (newNameFa || newNameEn).trim();
+    const rawEn = (newStory || baseNameEn).trim();
+    const rawFa = (newStory || baseNameFa).trim();
+    const safeStoryEn = rawEn.length >= 5 ? rawEn : `${rawEn} — Handmade Craft`.trim();
+    const safeStoryFa = rawFa.length >= 5 ? rawFa : `${rawFa} — اثر دست‌ساز`.trim();
     await createProductWithContact(id, {
       producerUid: adminUid,
       artisanName: newArtisan.trim() || 'Soozan Atelier',
@@ -165,18 +189,18 @@ export function AdminPortal({
       artisanWhatsapp: settingsForm.managerWhatsapp,
       wholesaleCostUsd: Math.round(Number(newPrice) * 0.8),
       category: newCategory,
-      nameEn: (newNameEn || newNameFa).trim(),
-      nameFa: (newNameFa || newNameEn).trim(),
+      nameEn: baseNameEn.length >= 2 ? baseNameEn : `${baseNameEn} Craft`,
+      nameFa: baseNameFa.length >= 2 ? baseNameFa : `${baseNameFa} اثر`,
       originEn: newOrigin.trim() || 'Afghanistan',
       originFa: newOrigin.trim() || 'افغانستان',
       materialEn: newMaterial.trim() || 'Handmade Craft',
       materialFa: newMaterial.trim() || 'صنایع دستی اصیل',
       dimensionsEn: newDimensions.trim() || 'Standard',
       dimensionsFa: newDimensions.trim() || 'استاندارد',
-      craftNoteEn: (newStory || newNameEn || newNameFa).trim(),
-      craftNoteFa: (newStory || newNameFa || newNameEn).trim(),
-      fullStoryEn: (newStory || newNameEn || newNameFa).trim(),
-      fullStoryFa: (newStory || newNameFa || newNameEn).trim(),
+      craftNoteEn: safeStoryEn,
+      craftNoteFa: safeStoryFa,
+      fullStoryEn: safeStoryEn,
+      fullStoryFa: safeStoryFa,
       availabilityEn: 'Ready for Dispatch',
       availabilityFa: 'آماده ارسال',
       priceUsd: Math.max(1, Number(newPrice) || 100),
@@ -252,23 +276,29 @@ export function AdminPortal({
 
         {/* Admin Sub-Navigation Tabs */}
         <div className="mt-8 flex flex-wrap gap-2">
-          {(['orders', 'catalog', 'customRequests', 'settings'] as AdminTab[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={`min-h-[42px] border px-5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                activeTab === tab
-                  ? 'border-[#102A54] bg-[#102A54] text-white'
-                  : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
-              }`}
-            >
-              {copy.adminPortal.tabs[tab]}
-              {tab === 'customRequests' && customRequests.length > 0
-                ? ` (${customRequests.length})`
-                : ''}
-            </button>
-          ))}
+          {(['orders', 'catalog', 'customRequests', 'trust', 'settings'] as AdminTab[]).map((tab) => {
+            const pendingTrustCount =
+              reviews.filter((r) => r.status === 'pending').length +
+              payoutConfirmations.filter((p) => p.status === 'pending').length;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`min-h-[42px] border px-5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  activeTab === tab
+                    ? 'border-[#102A54] bg-[#102A54] text-white'
+                    : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
+                }`}
+              >
+                {copy.adminPortal.tabs[tab]}
+                {tab === 'customRequests' && customRequests.length > 0
+                  ? ` (${customRequests.length})`
+                  : ''}
+                {tab === 'trust' && pendingTrustCount > 0 ? ` (${pendingTrustCount})` : ''}
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 1: ORDERS, PAYMENTS & SHIPPING */}
@@ -325,7 +355,7 @@ export function AdminPortal({
                       {order.items.map((item, idx) => (
                         <li key={`${item.productId}-${idx}`} className="flex justify-between py-2">
                           <span className="font-medium text-[#171717]">
-                            {lang === 'fa' ? item.nameFa : item.nameEn} × {item.quantity}
+                            {isRtlLanguage(lang) ? item.nameFa : item.nameEn} × {item.quantity}
                           </span>
                           <span className="tabular-nums text-[#57534E]">
                             ${(item.priceUsd * item.quantity).toLocaleString('en-US')}
@@ -610,7 +640,7 @@ export function AdminPortal({
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                       <img
                         src={product.imageUrl}
-                        alt={product.name[lang]}
+                        alt={getLocalizedText(product.name, lang)}
                         className="h-24 w-32 shrink-0 border border-[#E6DFD2] bg-[#F4EFE6] object-cover"
                       />
 
@@ -621,14 +651,16 @@ export function AdminPortal({
                             {copy.catalog.categories[product.category]}
                           </span>
                           <span className="text-xs text-[#57534E]">
-                            {product.artisanName} · {product.origin[lang]}
+                            {product.artisanName} · {getLocalizedText(product.origin, lang)}
                           </span>
                         </div>
 
                         <h3 className="mt-1 text-base font-semibold text-[#102A54]">
-                          {product.name[lang]}
+                          {getLocalizedText(product.name, lang)}
                         </h3>
-                        <p className="mt-1 text-xs text-[#57534E]">{product.craftNote[lang]}</p>
+                        <p className="mt-1 text-xs text-[#57534E]">
+                          {getLocalizedText(product.craftNote, lang)}
+                        </p>
 
                         {/* Price adjustment + actions */}
                         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -1034,7 +1066,196 @@ export function AdminPortal({
           </div>
         )}
 
-        {/* TAB 4: MANAGER SETTINGS */}
+        {/* TAB 4: REVIEWS & DIRECT ARTISAN PAYOUT CONFIRMATIONS */}
+        {activeTab === 'trust' && (
+          <div className="mt-8 space-y-10">
+            {/* Payout Confirmations Moderation */}
+            <div>
+              <h2 className="font-display flex items-center gap-2 text-2xl font-semibold text-[#102A54]">
+                <HandHeart className="h-5 w-5 text-[#B58D45]" aria-hidden="true" />
+                <span>
+                  {copy.adminPortal.payoutSectionTitle} ({payoutConfirmations.length})
+                </span>
+              </h2>
+
+              {payoutConfirmations.length === 0 ? (
+                <div className="mt-4 border border-[#E6DFD2] bg-white p-8 text-center text-sm text-[#57534E]">
+                  {copy.adminPortal.noPayoutsAdmin}
+                </div>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  {payoutConfirmations.map((item) => {
+                    const contact = payoutContacts[item.id];
+                    return (
+                      <div key={item.id} className="border border-[#E6DFD2] bg-white p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <span className="text-xs font-semibold text-[#B58D45]">
+                              {copy.trust.statusLabels[item.status]}
+                            </span>
+                            <h3 className="mt-1 text-base font-semibold text-[#102A54]">
+                              {item.artisanName} · {item.artisanLocation}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-[#57534E]">
+                              {item.craftItem}
+                              {item.amountNote ? ` · ${item.amountNote}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-sm leading-relaxed text-[#171717]">
+                          “{item.confirmationMessage}”
+                        </p>
+
+                        <div className="mt-4 flex flex-wrap items-center gap-3">
+                          {item.status !== 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updatePayoutConfirmationAdmin(item.id, { status: 'approved' })
+                              }
+                              className="inline-flex items-center gap-1 bg-[#102A54] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#183B75]"
+                            >
+                              <Check className="h-3.5 w-3.5 text-[#D9C398]" aria-hidden="true" />
+                              <span>{copy.adminPortal.approveTrustButton}</span>
+                            </button>
+                          )}
+
+                          {item.status !== 'rejected' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updatePayoutConfirmationAdmin(item.id, { status: 'rejected' })
+                              }
+                              className="inline-flex items-center gap-1 border border-[#E6DFD2] px-3 py-1.5 text-xs font-medium text-[#57534E] hover:border-[#102A54]"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{copy.adminPortal.rejectTrustButton}</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const data = await getPayoutConfirmationContact(item.id);
+                              setPayoutContacts((prev) => ({ ...prev, [item.id]: data }));
+                            }}
+                            className="inline-flex items-center gap-1 border border-[#E6DFD2] px-3 py-1.5 text-xs font-medium text-[#102A54] hover:bg-[#FAF7F2]"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                            <span>{copy.adminPortal.loadArtisanContactButton}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void deletePayoutConfirmationAdmin(item.id)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#991B1B] hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.adminPortal.deleteTrustButton}</span>
+                          </button>
+                        </div>
+
+                        {contact && (
+                          <div className="mt-3 border-t border-[#E6DFD2] pt-3 text-xs text-[#102A54]">
+                            {copy.producerPortal.contactPlatforms[contact.contactPlatform]}:{' '}
+                            <span dir="ltr" className="font-semibold text-[#B58D45]">
+                              {contact.artisanContact}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Customer Reviews Moderation */}
+            <div>
+              <h2 className="font-display flex items-center gap-2 text-2xl font-semibold text-[#102A54]">
+                <Star className="h-5 w-5 text-[#B58D45]" aria-hidden="true" />
+                <span>
+                  {copy.adminPortal.reviewsSectionTitle} ({reviews.length})
+                </span>
+              </h2>
+
+              {reviews.length === 0 ? (
+                <div className="mt-4 border border-[#E6DFD2] bg-white p-8 text-center text-sm text-[#57534E]">
+                  {copy.adminPortal.noReviewsAdmin}
+                </div>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  {reviews.map((rev) => (
+                    <div key={rev.id} className="border border-[#E6DFD2] bg-white p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-semibold text-[#B58D45]">
+                            {copy.trust.statusLabels[rev.status]}
+                          </span>
+                          <h3 className="mt-1 text-base font-semibold text-[#102A54]">
+                            {rev.reviewerName} · {rev.reviewerCountry}
+                          </h3>
+                          {rev.purchasedCraft && (
+                            <p className="mt-0.5 text-xs text-[#57534E]">{rev.purchasedCraft}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          {Array.from({ length: 5 }).map((_, idx) => (
+                            <Star
+                              key={idx}
+                              className={`h-4 w-4 ${
+                                idx < rev.rating ? 'fill-[#B58D45] text-[#B58D45]' : 'text-[#E6DFD2]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <p className="mt-3 text-sm leading-relaxed text-[#171717]">{rev.comment}</p>
+
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        {rev.status !== 'approved' && (
+                          <button
+                            type="button"
+                            onClick={() => void updateReviewAdmin(rev.id, { status: 'approved' })}
+                            className="inline-flex items-center gap-1 bg-[#102A54] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#183B75]"
+                          >
+                            <Check className="h-3.5 w-3.5 text-[#D9C398]" aria-hidden="true" />
+                            <span>{copy.adminPortal.approveTrustButton}</span>
+                          </button>
+                        )}
+
+                        {rev.status !== 'rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => void updateReviewAdmin(rev.id, { status: 'rejected' })}
+                            className="inline-flex items-center gap-1 border border-[#E6DFD2] px-3 py-1.5 text-xs font-medium text-[#57534E] hover:border-[#102A54]"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.adminPortal.rejectTrustButton}</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => void deleteReviewAdmin(rev.id)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#991B1B] hover:underline"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{copy.adminPortal.deleteTrustButton}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: MANAGER SETTINGS */}
         {activeTab === 'settings' && (
           <form
             onSubmit={handleSaveSettings}

@@ -59,9 +59,11 @@ export function CustomRequestSection({
       }
     } catch {
       setErrorMsg(
-        lang === 'fa'
-          ? 'خطا در پردازش تصویر نمونه. لطفاً عکس دیگری انتخاب کنید.'
-          : 'Could not process reference photo. Please choose another image.'
+        lang === 'ps'
+          ? 'د انځور په پروسس کې ستونزه راغله. مهرباني وکړئ بل انځور غوره کړئ.'
+          : lang === 'fa'
+            ? 'خطا در پردازش تصویر نمونه. لطفاً عکس دیگری انتخاب کنید.'
+            : 'Could not process reference photo. Please choose another image.'
       );
     }
   };
@@ -399,6 +401,19 @@ export function CustomRequestSection({
                   </div>
                 </div>
               </div>
+
+              {errorMsg && (
+                <div className="border border-[#991B1B]/30 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
+                  {errorMsg}
+                </div>
+              )}
+
+              {successMsg && (
+                <div className="flex items-center gap-2 border border-[#B58D45]/50 bg-[#FAF7F2] px-4 py-3 text-xs font-medium text-[#102A54]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B58D45]" aria-hidden="true" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
 
               <button
                 type="submit"

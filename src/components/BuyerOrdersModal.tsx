@@ -1,5 +1,6 @@
 import { Package, X } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { isRtlLanguage } from '../lib/i18n';
 import { Language, OrderRecord } from '../types/store';
 
 interface BuyerOrdersModalProps {
@@ -94,7 +95,7 @@ export function BuyerOrdersModal({
                   {order.items.map((item, i) => (
                     <li key={`${item.productId}-${i}`} className="flex justify-between py-2">
                       <span>
-                        {lang === 'fa' ? item.nameFa : item.nameEn} × {item.quantity}
+                        {isRtlLanguage(lang) ? item.nameFa : item.nameEn} × {item.quantity}
                       </span>
                       <span className="tabular-nums font-medium">
                         ${(item.priceUsd * item.quantity).toLocaleString('en-US')}

@@ -1,8 +1,9 @@
-import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
+import { ChangeEvent, FormEvent, useMemo, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   CheckCircle2,
   ClipboardList,
+  HandHeart,
   ImagePlus,
   Lock,
   Pencil,
@@ -12,17 +13,21 @@ import {
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
 import { signInWithGoogle } from '../lib/firebase';
+import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
   claimCustomRequestWithOffer,
   compressImageFile,
+  createPayoutConfirmationWithContact,
   createProductWithContact,
   deleteProductListing,
   getOrCreateSocialProducerId,
   getPrivateProducerContact,
   loadGuestOfferRequestIds,
+  loadGuestPayoutConfirmations,
   loadGuestSubmissions,
   sanitizeDocId,
   saveGuestOfferRequestId,
+  saveGuestPayoutConfirmation,
   saveGuestSubmission,
   updateProductListing,
 } from '../lib/firestoreStore';
@@ -31,6 +36,7 @@ import {
   ContactPlatform,
   CustomRequest,
   Language,
+  PayoutConfirmation,
   Product,
 } from '../types/store';
 
@@ -42,6 +48,15 @@ interface ProducerPortalProps {
   myProducts: Product[];
   approvedProducts: Product[];
   customRequests: CustomRequest[];
+  approvedPayoutConfirmations: PayoutConfirmation[];
+  myPayoutConfirmations: PayoutConfirmation[];
+}
+
+function ensureMinLength(value: string, minLen: number, suffix: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length >= minLen) return trimmed;
+  const combined = `${trimmed} ${suffix}`.trim();
+  return combined.length >= minLen ? combined : combined.padEnd(minLen, '.');
 }
 
 const SAMPLE_PRESET_IMAGES: Record<Exclude<CategoryId, 'all'>, string> = {
@@ -67,9 +82,15 @@ export function ProducerPortal({
   myProducts,
   approvedProducts,
   customRequests,
+  approvedPayoutConfirmations,
+  myPayoutConfirmations,
 }: ProducerPortalProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [guestSubmissions, setGuestSubmissions] = useState<Product[]>(() =>
     loadGuestSubmissions()
+  );
+  const [guestPayouts, setGuestPayouts] = useState<PayoutConfirmation[]>(() =>
+    loadGuestPayoutConfirmations()
   );
   const [claimedRequestIds, setClaimedRequestIds] = useState<string[]>(() =>
     loadGuestOfferRequestIds()
@@ -84,6 +105,18 @@ export function ProducerPortal({
   const [claiming, setClaiming] = useState(false);
   const [claimErrorMsg, setClaimErrorMsg] = useState('');
   const [claimSuccessMsg, setClaimSuccessMsg] = useState('');
+
+  // Payout confirmation state
+  const [payoutArtisanName, setPayoutArtisanName] = useState('');
+  const [payoutLocation, setPayoutLocation] = useState('');
+  const [payoutCraftItem, setPayoutCraftItem] = useState('');
+  const [payoutAmountNote, setPayoutAmountNote] = useState('');
+  const [payoutPlatform, setPayoutPlatform] = useState<ContactPlatform>('whatsapp');
+  const [payoutContactHandle, setPayoutContactHandle] = useState('');
+  const [payoutMessage, setPayoutMessage] = useState('');
+  const [submittingPayout, setSubmittingPayout] = useState(false);
+  const [payoutErrorMsg, setPayoutErrorMsg] = useState('');
+  const [payoutSuccessMsg, setPayoutSuccessMsg] = useState('');
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [category, setCategory] = useState<Exclude<CategoryId, 'all'>>('carpets');
@@ -101,7 +134,7 @@ export function ProducerPortal({
   const [wholesaleCostUsd, setWholesaleCostUsd] = useState('140');
   const [stockCount, setStockCount] = useState('1');
   const [availability, setAvailability] = useState(
-    lang === 'fa' ? 'آماده ارسال' : 'Ready for Dispatch'
+    lang === 'ps' ? 'د لېږلو لپاره چمتو' : lang === 'fa' ? 'آماده ارسال' : 'Ready for Dispatch'
   );
   const [craftNoteFa, setCraftNoteFa] = useState('');
   const [craftNoteEn, setCraftNoteEn] = useState('');
@@ -121,10 +154,20 @@ export function ProducerPortal({
     );
   }, [user, myProducts, guestSubmissions, approvedProducts]);
 
-  const resetForm = () => {
+  const displayedPayoutConfirmations = useMemo(() => {
+    if (user) return myPayoutConfirmations;
+    const approvedIds = new Set(approvedPayoutConfirmations.map((p) => p.id));
+    return guestPayouts.map((item) =>
+      approvedIds.has(item.id) ? { ...item, status: 'approved' as const } : item
+    );
+  }, [user, myPayoutConfirmations, guestPayouts, approvedPayoutConfirmations]);
+
+  const resetForm = (keepArtisanProfile = false) => {
     setEditingId(null);
-    setArtisanName('');
-    setArtisanContactHandle('');
+    if (!keepArtisanProfile) {
+      setArtisanName('');
+      setArtisanContactHandle('');
+    }
     setNameFa('');
     setNameEn('');
     setOriginFa('');
@@ -135,12 +178,17 @@ export function ProducerPortal({
     setPriceUsd('180');
     setWholesaleCostUsd('140');
     setStockCount('1');
-    setAvailability(lang === 'fa' ? 'آماده ارسال' : 'Ready for Dispatch');
+    setAvailability(
+      lang === 'ps' ? 'د لېږلو لپاره چمتو' : lang === 'fa' ? 'آماده ارسال' : 'Ready for Dispatch'
+    );
     setCraftNoteFa('');
     setCraftNoteEn('');
     setFullStoryFa('');
     setFullStoryEn('');
     setImageUrl(SAMPLE_PRESET_IMAGES[category]);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -149,18 +197,29 @@ export function ProducerPortal({
     try {
       setErrorMsg('');
       const compressed = await compressImageFile(file, 900, 0.78);
-      if (compressed.length > 340000) {
-        const smaller = await compressImageFile(file, 720, 0.65);
-        setImageUrl(smaller);
-      } else {
+      if (compressed.length <= 340000) {
         setImageUrl(compressed);
+        return;
       }
+      const smaller = await compressImageFile(file, 700, 0.64);
+      if (smaller.length <= 340000) {
+        setImageUrl(smaller);
+        return;
+      }
+      const compact = await compressImageFile(file, 540, 0.52);
+      setImageUrl(compact);
     } catch {
       setErrorMsg(
-        lang === 'fa'
-          ? 'خطا در پردازش تصویر. لطفاً عکس دیگری انتخاب کنید.'
-          : 'Could not process this image file. Please try another photo.'
+        lang === 'ps'
+          ? 'د انځور په پروسس کې ستونزه راغله. مهرباني وکړئ بل انځور غوره کړئ.'
+          : lang === 'fa'
+            ? 'خطا در پردازش تصویر. لطفاً عکس دیگری انتخاب کنید.'
+            : 'Could not process this image file. Please try another photo.'
       );
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -174,10 +233,10 @@ export function ProducerPortal({
     setOriginEn(product.origin.en);
     setMaterialFa(product.material.fa);
     setMaterialEn(product.material.en);
-    setDimensions(product.dimensions[lang]);
+    setDimensions(getLocalizedText(product.dimensions, lang));
     setPriceUsd(String(product.priceUsd));
     setStockCount(String(product.stockCount ?? 1));
-    setAvailability(product.availability[lang]);
+    setAvailability(getLocalizedText(product.availability, lang));
     setCraftNoteFa(product.craftNote.fa);
     setCraftNoteEn(product.craftNote.en);
     setFullStoryFa(product.fullStory.fa);
@@ -203,31 +262,59 @@ export function ProducerPortal({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
-    const finalNameFa = (nameFa || nameEn).trim();
-    const finalNameEn = (nameEn || nameFa).trim();
-    const finalOriginFa = (originFa || originEn || 'افغانستان').trim();
-    const finalOriginEn = (originEn || originFa || 'Afghanistan').trim();
-    const finalMaterialFa = (materialFa || materialEn || 'مواد طبیعی دست‌ساز').trim();
-    const finalMaterialEn = (materialEn || materialFa || 'Authentic Natural Craft').trim();
-    const finalCraftNoteFa = (craftNoteFa || craftNoteEn || fullStoryFa || finalNameFa).trim();
-    const finalCraftNoteEn = (craftNoteEn || craftNoteFa || fullStoryEn || finalNameEn).trim();
-    const finalStoryFa = (fullStoryFa || finalCraftNoteFa).trim();
-    const finalStoryEn = (fullStoryEn || finalCraftNoteEn).trim();
-    const finalDimensions = (dimensions || (lang === 'fa' ? 'استاندارد' : 'Standard')).trim();
+    const rawNameFa = (nameFa || nameEn).trim();
+    const rawNameEn = (nameEn || nameFa).trim();
+    const finalNameFa = ensureMinLength(rawNameFa, 2, 'دست‌ساز');
+    const finalNameEn = ensureMinLength(rawNameEn, 2, 'Craft');
+    const finalOriginFa = ensureMinLength(originFa || originEn || 'افغانستان', 2, 'افغانستان');
+    const finalOriginEn = ensureMinLength(originEn || originFa || 'Afghanistan', 2, 'Afghanistan');
+    const finalMaterialFa = ensureMinLength(
+      materialFa || materialEn || 'مواد طبیعی دست‌ساز',
+      2,
+      'طبیعی'
+    );
+    const finalMaterialEn = ensureMinLength(
+      materialEn || materialFa || 'Authentic Natural Craft',
+      2,
+      'Craft'
+    );
+    const finalCraftNoteFa = ensureMinLength(
+      craftNoteFa || craftNoteEn || fullStoryFa || finalNameFa,
+      5,
+      '— اثر دست‌ساز اصیل'
+    );
+    const finalCraftNoteEn = ensureMinLength(
+      craftNoteEn || craftNoteFa || fullStoryEn || finalNameEn,
+      5,
+      '— Handmade Afghan Craft'
+    );
+    const finalStoryFa = ensureMinLength(fullStoryFa || finalCraftNoteFa, 5, '— اثر دست‌ساز اصیل');
+    const finalStoryEn = ensureMinLength(
+      fullStoryEn || finalCraftNoteEn,
+      5,
+      '— Handmade Afghan Craft'
+    );
+    const finalDimensions = (
+      dimensions || (lang === 'ps' ? 'معیاري' : lang === 'fa' ? 'استاندارد' : 'Standard')
+    ).trim();
     const finalImage = imageUrl.trim() || SAMPLE_PRESET_IMAGES[category];
     const finalPrice = Number(priceUsd);
+    const trimmedArtisan = artisanName.trim();
+    const trimmedContact = artisanContactHandle.trim();
 
     if (
-      !artisanName.trim() ||
-      !artisanContactHandle.trim() ||
-      !finalNameFa ||
-      !finalNameEn ||
+      trimmedArtisan.length < 2 ||
+      (!editingId && trimmedContact.length < 3) ||
+      rawNameFa.length < 2 ||
+      !Number.isFinite(finalPrice) ||
       finalPrice <= 0
     ) {
       setErrorMsg(
-        lang === 'fa'
-          ? 'لطفاً نام هنرمند، آیدی شبکه اجتماعی یا شماره تماس، نام محصول و قیمت را کامل وارد کنید.'
-          : 'Please fill in the artisan name, social/messaging contact, piece name, and USD price.'
+        lang === 'ps'
+          ? 'مهرباني وکړئ د صنعتګر نوم (لږ تر لږه ۲ توري)، د اړیکې شمېره یا آیډي (لږ تر لږه ۳ توري)، د محصول نوم (لږ تر لږه ۲ توري) او سمه بیه ولیکئ.'
+          : lang === 'fa'
+            ? 'لطفاً نام هنرمند (حداقل ۲ حرف)، شماره تماس یا آیدی پیام‌رسان (حداقل ۳ حرف)، نام محصول (حداقل ۲ حرف) و قیمت معتبر وارد کنید.'
+            : 'Please enter artisan name (2+ chars), contact handle (3+ chars), piece name (2+ chars), and a valid USD price.'
       );
       return;
     }
@@ -237,11 +324,12 @@ export function ProducerPortal({
     setSuccessMsg('');
 
     try {
-      const activeProducerId = user ? user.uid : getOrCreateSocialProducerId();
+      const activeProducerId =
+        user && user.emailVerified ? user.uid : getOrCreateSocialProducerId();
 
       if (editingId && user) {
         await updateProductListing(editingId, {
-          artisanName: artisanName.trim(),
+          artisanName: trimmedArtisan,
           category,
           nameEn: finalNameEn,
           nameFa: finalNameFa,
@@ -255,21 +343,22 @@ export function ProducerPortal({
           craftNoteFa: finalCraftNoteFa,
           fullStoryEn: finalStoryEn,
           fullStoryFa: finalStoryFa,
-          availabilityEn: availability.trim() || 'Ready for Dispatch',
-          availabilityFa: availability.trim() || 'آماده ارسال',
+          availabilityEn: ensureMinLength(availability || 'Ready for Dispatch', 2, 'Ready'),
+          availabilityFa: ensureMinLength(availability || 'آماده ارسال', 2, 'آماده'),
           priceUsd: finalPrice,
           stockCount: Math.max(0, Number(stockCount) || 1),
           imageUrl: finalImage,
           status: isAdmin ? 'approved' : 'pending',
         });
+        resetForm(false);
       } else {
         const productId = sanitizeDocId('craft');
         const nextStatus = isAdmin ? 'approved' : 'pending';
         await createProductWithContact(productId, {
           producerUid: activeProducerId,
-          artisanName: artisanName.trim(),
+          artisanName: trimmedArtisan,
           contactPlatform,
-          artisanWhatsapp: artisanContactHandle.trim(),
+          artisanWhatsapp: trimmedContact,
           wholesaleCostUsd: Math.max(0, Number(wholesaleCostUsd) || finalPrice),
           category,
           nameEn: finalNameEn,
@@ -284,8 +373,8 @@ export function ProducerPortal({
           craftNoteFa: finalCraftNoteFa,
           fullStoryEn: finalStoryEn,
           fullStoryFa: finalStoryFa,
-          availabilityEn: availability.trim() || 'Ready for Dispatch',
-          availabilityFa: availability.trim() || 'آماده ارسال',
+          availabilityEn: ensureMinLength(availability || 'Ready for Dispatch', 2, 'Ready'),
+          availabilityFa: ensureMinLength(availability || 'آماده ارسال', 2, 'آماده'),
           priceUsd: finalPrice,
           stockCount: Math.max(0, Number(stockCount) || 1),
           imageUrl: finalImage,
@@ -296,7 +385,7 @@ export function ProducerPortal({
           const updatedLocal = saveGuestSubmission({
             id: productId,
             producerUid: activeProducerId,
-            artisanName: artisanName.trim(),
+            artisanName: trimmedArtisan,
             category,
             name: { en: finalNameEn, fa: finalNameFa },
             origin: { en: finalOriginEn, fa: finalOriginFa },
@@ -316,14 +405,80 @@ export function ProducerPortal({
           });
           setGuestSubmissions(updatedLocal);
         }
+        // Preserve artisanName & contact handle so adding a 2nd/3rd craft sample on mobile is seamless
+        resetForm(true);
       }
 
       setSuccessMsg(copy.producerPortal.submittedSuccess);
-      resetForm();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save listing.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handlePayoutSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmedName = (payoutArtisanName || artisanName || user?.displayName || '').trim();
+    const trimmedLocation = payoutLocation.trim();
+    const trimmedCraft = payoutCraftItem.trim();
+    const trimmedContact = (payoutContactHandle || artisanContactHandle).trim();
+    const trimmedMessage = payoutMessage.trim();
+
+    if (
+      trimmedName.length < 2 ||
+      trimmedLocation.length < 2 ||
+      trimmedCraft.length < 2 ||
+      trimmedContact.length < 3 ||
+      trimmedMessage.length < 5
+    ) {
+      setPayoutErrorMsg(copy.trust.payoutValidationError);
+      return;
+    }
+
+    setSubmittingPayout(true);
+    setPayoutErrorMsg('');
+    setPayoutSuccessMsg('');
+
+    try {
+      const authorUid =
+        user && user.emailVerified ? user.uid : getOrCreateSocialProducerId();
+      const nextStatus = isAdmin ? 'approved' : 'pending';
+      const confId = await createPayoutConfirmationWithContact({
+        authorUid,
+        artisanName: trimmedName,
+        artisanLocation: trimmedLocation,
+        craftItem: trimmedCraft,
+        amountNote: payoutAmountNote.trim(),
+        confirmationMessage: trimmedMessage,
+        contactPlatform: payoutPlatform,
+        artisanContact: trimmedContact,
+        status: nextStatus,
+      });
+
+      if (!user) {
+        const updated = saveGuestPayoutConfirmation({
+          id: confId,
+          authorUid,
+          artisanName: trimmedName,
+          artisanLocation: trimmedLocation,
+          craftItem: trimmedCraft,
+          amountNote: payoutAmountNote.trim(),
+          confirmationMessage: trimmedMessage,
+          status: nextStatus,
+          createdAtMs: Date.now(),
+        });
+        setGuestPayouts(updated);
+      }
+
+      setPayoutCraftItem('');
+      setPayoutAmountNote('');
+      setPayoutMessage('');
+      setPayoutSuccessMsg(copy.trust.payoutSuccessMessage);
+    } catch (err) {
+      setPayoutErrorMsg(err instanceof Error ? err.message : 'Could not save confirmation.');
+    } finally {
+      setSubmittingPayout(false);
     }
   };
 
@@ -380,9 +535,11 @@ export function ProducerPortal({
       setClaimErrorMsg(
         err instanceof Error
           ? err.message
-          : lang === 'fa'
-            ? 'این سفارش پیش‌تر توسط تولیدکننده دیگری بسته شده یا خطایی رخ داد.'
-            : 'Could not claim this order; it may have already been claimed by another artisan.'
+          : lang === 'ps'
+            ? 'دا سفارش مخکې د بل تولیدوونکي لخوا بند شوی یا کومه ستونزه راغله.'
+            : lang === 'fa'
+              ? 'این سفارش پیش‌تر توسط تولیدکننده دیگری بسته شده یا خطایی رخ داد.'
+              : 'Could not claim this order; it may have already been claimed by another artisan.'
       );
     } finally {
       setClaiming(false);
@@ -673,7 +830,7 @@ export function ProducerPortal({
               {editingId && (
                 <button
                   type="button"
-                  onClick={resetForm}
+                  onClick={() => resetForm(false)}
                   className="text-xs font-medium text-[#57534E] underline"
                 >
                   {copy.producerPortal.cancelEditButton}
@@ -730,7 +887,9 @@ export function ProducerPortal({
                       required
                       value={artisanName}
                       onChange={(e) => setArtisanName(e.target.value)}
-                      placeholder={lang === 'fa' ? 'کارگاه بانوان هرات' : 'Herat Women Atelier'}
+                      placeholder={
+                        isRtlLanguage(lang) ? 'کارگاه بانوان هرات' : 'Herat Women Atelier'
+                      }
                       className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
                     />
                   </div>
@@ -873,7 +1032,9 @@ export function ProducerPortal({
                     value={dimensions}
                     onChange={(e) => setDimensions(e.target.value)}
                     placeholder={
-                      lang === 'fa' ? '۱۸۰ × ۱۲۰ سانتی‌متر · ۳ کیلوگرم' : '180 × 120 cm · 3 kg'
+                      isRtlLanguage(lang)
+                        ? '۱۸۰ × ۱۲۰ سانتی‌متر · ۳ کیلوگرم'
+                        : '180 × 120 cm · 3 kg'
                     }
                     className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
                   />
@@ -1007,6 +1168,7 @@ export function ProducerPortal({
                       <Upload className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
                       <span>{copy.producerPortal.uploadPhotoButton}</span>
                       <input
+                        ref={fileInputRef}
                         type="file"
                         accept="image/*"
                         onChange={handlePhotoUpload}
@@ -1028,6 +1190,19 @@ export function ProducerPortal({
                   </div>
                 </div>
               </div>
+
+              {errorMsg && (
+                <div className="border border-[#991B1B]/30 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
+                  {errorMsg}
+                </div>
+              )}
+
+              {successMsg && (
+                <div className="flex items-center gap-2 border border-[#B58D45]/50 bg-[#FAF7F2] px-4 py-3 text-xs font-medium text-[#102A54]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B58D45]" aria-hidden="true" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -1067,7 +1242,7 @@ export function ProducerPortal({
                         <div className="flex gap-4">
                           <img
                             src={product.imageUrl}
-                            alt={product.name[lang]}
+                            alt={getLocalizedText(product.name, lang)}
                             className="h-20 w-24 shrink-0 border border-[#E6DFD2] bg-[#F4EFE6] object-cover"
                           />
                           <div className="min-w-0 flex-1">
@@ -1075,10 +1250,11 @@ export function ProducerPortal({
                               {copy.producerPortal.statusLabels[status]}
                             </p>
                             <h3 className="mt-1 text-sm font-semibold text-[#102A54]">
-                              {product.name[lang]}
+                              {getLocalizedText(product.name, lang)}
                             </h3>
                             <p className="mt-1 text-xs text-[#57534E]">
-                              {product.origin[lang]} · ${product.priceUsd} {copy.catalog.usdSuffix}
+                              {getLocalizedText(product.origin, lang)} · ${product.priceUsd}{' '}
+                              {copy.catalog.usdSuffix}
                             </p>
 
                             {canEditOrDelete && (
@@ -1106,6 +1282,204 @@ export function ProducerPortal({
                       </li>
                     );
                   })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Direct Artisan Payout Confirmation for Buyers */}
+        <div
+          id="payout-confirmation"
+          className="mt-12 grid grid-cols-1 gap-10 border-t border-[#E6DFD2] pt-12 lg:grid-cols-12"
+        >
+          <form
+            onSubmit={handlePayoutSubmit}
+            className="border border-[#E6DFD2] bg-white p-6 sm:p-8 lg:col-span-7"
+          >
+            <div className="border-b border-[#E6DFD2] pb-4">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#B58D45]">
+                <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.trust.producerPayoutKicker}</span>
+              </p>
+              <h2 className="font-display mt-1.5 text-2xl font-semibold text-[#102A54]">
+                {copy.trust.producerPayoutTitle}
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
+                {copy.trust.producerPayoutSubtitle}
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#102A54]">
+                    {copy.trust.artisanNameLabel} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={payoutArtisanName || artisanName}
+                    onChange={(e) => setPayoutArtisanName(e.target.value)}
+                    placeholder={
+                      lang === 'ps'
+                        ? 'لکه فاطمه حسینی / د هرات کارځای'
+                        : lang === 'fa'
+                          ? 'مثلاً فاطمه حسینی / کارگاه هرات'
+                          : 'e.g., Fatima / Herat Atelier'
+                    }
+                    className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#102A54]">
+                    {copy.trust.artisanLocationLabel} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={payoutLocation}
+                    onChange={(e) => setPayoutLocation(e.target.value)}
+                    placeholder={copy.trust.artisanLocationPlaceholder}
+                    className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-[#102A54]">
+                    {copy.trust.craftItemLabel} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={payoutCraftItem}
+                    onChange={(e) => setPayoutCraftItem(e.target.value)}
+                    placeholder={copy.trust.craftItemPlaceholder}
+                    className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#102A54]">
+                    {copy.trust.amountNoteLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutAmountNote}
+                    onChange={(e) => setPayoutAmountNote(e.target.value)}
+                    placeholder={copy.trust.amountNotePlaceholder}
+                    className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2.5 text-sm focus:border-[#102A54] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-4">
+                <p className="text-xs font-semibold text-[#102A54]">
+                  {copy.producerPortal.contactPlatformLabel} *
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {CONTACT_PLATFORMS.map((platform) => {
+                    const active = payoutPlatform === platform;
+                    return (
+                      <button
+                        key={platform}
+                        type="button"
+                        onClick={() => setPayoutPlatform(platform)}
+                        className={`min-h-[34px] border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                          active
+                            ? 'border-[#102A54] bg-[#102A54] text-white'
+                            : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
+                        }`}
+                      >
+                        {copy.producerPortal.contactPlatforms[platform]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3">
+                  <label className="block text-xs font-medium text-[#102A54]">
+                    {copy.trust.artisanContactLabel} *
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    required
+                    value={payoutContactHandle || artisanContactHandle}
+                    onChange={(e) => setPayoutContactHandle(e.target.value)}
+                    placeholder={copy.producerPortal.contactHandlePlaceholder[payoutPlatform]}
+                    className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2 text-sm focus:border-[#102A54] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#102A54]">
+                  {copy.trust.confirmationMessageLabel} *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={payoutMessage}
+                  onChange={(e) => setPayoutMessage(e.target.value)}
+                  placeholder={copy.trust.confirmationMessagePlaceholder}
+                  className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3.5 py-2 text-sm focus:border-[#102A54] focus:outline-none"
+                />
+              </div>
+
+              {payoutErrorMsg && (
+                <div className="border border-[#991B1B]/30 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
+                  {payoutErrorMsg}
+                </div>
+              )}
+
+              {payoutSuccessMsg && (
+                <div className="flex items-center gap-2 border border-[#B58D45]/50 bg-[#FAF7F2] px-4 py-3 text-xs font-medium text-[#102A54]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B58D45]" aria-hidden="true" />
+                  <span>{payoutSuccessMsg}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submittingPayout}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#102A54] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#183B75] disabled:opacity-60"
+              >
+                <HandHeart className="h-4 w-4 text-[#D9C398]" aria-hidden="true" />
+                <span>
+                  {submittingPayout ? copy.trust.submittingPayout : copy.trust.submitPayoutButton}
+                </span>
+              </button>
+            </div>
+          </form>
+
+          <div className="lg:col-span-5">
+            <div className="border border-[#E6DFD2] bg-white p-6 sm:p-8">
+              <h2 className="font-display text-2xl font-semibold text-[#102A54]">
+                {copy.trust.myPayoutConfirmationsTitle}
+              </h2>
+              {displayedPayoutConfirmations.length === 0 ? (
+                <p className="mt-4 text-sm text-[#57534E]">{copy.trust.noPayoutsYet}</p>
+              ) : (
+                <ul className="mt-5 divide-y divide-[#E6DFD2]">
+                  {displayedPayoutConfirmations.map((item) => (
+                    <li key={item.id} className="py-4 first:pt-0 last:pb-0">
+                      <p className="text-xs font-semibold text-[#B58D45]">
+                        {copy.trust.statusLabels[item.status]}
+                      </p>
+                      <h3 className="mt-1 text-sm font-semibold text-[#102A54]">
+                        {item.artisanName} · {item.artisanLocation}
+                      </h3>
+                      <p className="mt-0.5 text-xs font-medium text-[#57534E]">
+                        {item.craftItem}
+                        {item.amountNote ? ` · ${item.amountNote}` : ''}
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[#171717]">
+                        “{item.confirmationMessage}”
+                      </p>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>

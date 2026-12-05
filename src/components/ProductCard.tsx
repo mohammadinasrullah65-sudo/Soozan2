@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { getLocalizedText } from '../lib/i18n';
 import { Language, Product } from '../types/store';
 
 interface ProductCardProps {
@@ -44,7 +45,7 @@ export function ProductCard({
         {!imgError ? (
           <img
             src={product.imageUrl}
-            alt={product.name[lang]}
+            alt={getLocalizedText(product.name, lang)}
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
@@ -64,7 +65,7 @@ export function ProductCard({
               />
               <circle cx="24" cy="24" r="5" stroke="currentColor" strokeWidth="1.2" />
             </svg>
-            <span className="text-sm font-medium">{product.name[lang]}</span>
+            <span className="text-sm font-medium">{getLocalizedText(product.name, lang)}</span>
           </div>
         )}
       </button>
@@ -74,9 +75,11 @@ export function ProductCard({
         <div>
           {/* Unboxed Metadata Line */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E]">
-            <span className="font-medium text-[#B58D45]">{product.origin[lang]}</span>
+            <span className="font-medium text-[#B58D45]">
+              {getLocalizedText(product.origin, lang)}
+            </span>
             <span aria-hidden="true">·</span>
-            <span>{product.availability[lang]}</span>
+            <span>{getLocalizedText(product.availability, lang)}</span>
           </div>
 
           <h3 className="mt-2.5 text-lg font-semibold leading-snug text-[#102A54]">
@@ -85,12 +88,12 @@ export function ProductCard({
               onClick={() => onInspectProduct(product)}
               className="text-start transition-colors hover:text-[#183B75] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102A54]"
             >
-              {product.name[lang]}
+              {getLocalizedText(product.name, lang)}
             </button>
           </h3>
 
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#57534E]">
-            {product.craftNote[lang]}
+            {getLocalizedText(product.craftNote, lang)}
           </p>
         </div>
 

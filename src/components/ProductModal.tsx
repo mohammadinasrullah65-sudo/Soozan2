@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { getLocalizedText } from '../lib/i18n';
 import { Language, Product } from '../types/store';
 
 interface ProductModalProps {
@@ -48,14 +49,16 @@ export function ProductModal({
           {!imgError ? (
             <img
               src={product.imageUrl}
-              alt={product.name[lang]}
+              alt={getLocalizedText(product.name, lang)}
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
               className="aspect-[4/3] h-full w-full object-cover"
             />
           ) : (
             <div className="flex aspect-[4/3] h-full w-full items-center justify-center p-8 text-center text-[#102A54]">
-              <span className="font-display text-xl font-semibold">{product.name[lang]}</span>
+              <span className="font-display text-xl font-semibold">
+                {getLocalizedText(product.name, lang)}
+              </span>
             </div>
           )}
         </div>
@@ -70,7 +73,7 @@ export function ProductModal({
               id="product-modal-title"
               className="font-display mt-2 text-2xl font-semibold text-[#102A54]"
             >
-              {product.name[lang]}
+              {getLocalizedText(product.name, lang)}
             </h2>
 
             <p className="mt-3 text-xl font-semibold text-[#171717] tabular-nums">
@@ -81,7 +84,7 @@ export function ProductModal({
             </p>
 
             <p className="mt-4 text-sm leading-relaxed text-[#57534E]">
-              {product.fullStory[lang]}
+              {getLocalizedText(product.fullStory, lang)}
             </p>
 
             <dl className="mt-6 divide-y divide-[#E6DFD2] border-y border-[#E6DFD2] text-sm">
@@ -93,16 +96,20 @@ export function ProductModal({
               )}
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-[#57534E]">{copy.modal.originLabel}</dt>
-                <dd className="font-medium text-[#171717] text-end">{product.origin[lang]}</dd>
+                <dd className="font-medium text-[#171717] text-end">
+                  {getLocalizedText(product.origin, lang)}
+                </dd>
               </div>
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-[#57534E]">{copy.modal.materialLabel}</dt>
-                <dd className="font-medium text-[#171717] text-end">{product.material[lang]}</dd>
+                <dd className="font-medium text-[#171717] text-end">
+                  {getLocalizedText(product.material, lang)}
+                </dd>
               </div>
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-[#57534E]">{copy.modal.dimensionsLabel}</dt>
                 <dd className="font-medium text-[#171717] tabular-nums text-end">
-                  {product.dimensions[lang]}
+                  {getLocalizedText(product.dimensions, lang)}
                 </dd>
               </div>
               {typeof product.stockCount === 'number' && (
@@ -116,7 +123,7 @@ export function ProductModal({
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-[#57534E]">{copy.modal.availabilityLabel}</dt>
                 <dd className="font-medium text-[#102A54] text-end">
-                  {product.availability[lang]}
+                  {getLocalizedText(product.availability, lang)}
                 </dd>
               </div>
             </dl>

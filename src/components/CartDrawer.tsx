@@ -1,5 +1,6 @@
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { getLocalizedText } from '../lib/i18n';
 import { CartItem, Language } from '../types/store';
 
 interface CartDrawerProps {
@@ -114,7 +115,7 @@ export function CartDrawer({
                 <li key={product.id} className="flex gap-4 py-5">
                   <img
                     src={product.imageUrl}
-                    alt={product.name[lang]}
+                    alt={getLocalizedText(product.name, lang)}
                     referrerPolicy="no-referrer"
                     className="h-20 w-24 shrink-0 border border-[#E6DFD2] bg-[#F4EFE6] object-cover"
                   />
@@ -123,18 +124,20 @@ export function CartDrawer({
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="text-sm font-semibold leading-snug text-[#102A54]">
-                          {product.name[lang]}
+                          {getLocalizedText(product.name, lang)}
                         </h3>
                         <button
                           type="button"
                           onClick={() => onRemoveItem(product.id)}
-                          aria-label={`${copy.cart.remove} ${product.name[lang]}`}
+                          aria-label={`${copy.cart.remove} ${getLocalizedText(product.name, lang)}`}
                           className="p-1 text-[#57534E] transition-colors hover:text-[#102A54]"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <p className="mt-0.5 text-xs text-[#57534E]">{product.origin[lang]}</p>
+                      <p className="mt-0.5 text-xs text-[#57534E]">
+                        {getLocalizedText(product.origin, lang)}
+                      </p>
                     </div>
 
                     <div className="mt-3 flex items-center justify-between gap-3">

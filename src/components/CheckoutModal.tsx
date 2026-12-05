@@ -12,6 +12,7 @@ import {
 import { StoreCopy } from '../data/translations';
 import { signInWithGoogle } from '../lib/firebase';
 import { createOrderRecord } from '../lib/firestoreStore';
+import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
   CartItem,
   CheckoutFormData,
@@ -87,7 +88,7 @@ export function CheckoutModal({
       : selectedShippingOption.feeUsd;
   const totalUsd = subtotalUsd + shippingUsd;
 
-  const BackIcon = lang === 'fa' ? ArrowRight : ArrowLeft;
+  const BackIcon = isRtlLanguage(lang) ? ArrowRight : ArrowLeft;
   const managerDigits = storeSettings.managerWhatsapp.replace(/[^0-9]/g, '');
 
   const handleSubmit = async (event: FormEvent) => {
@@ -244,7 +245,7 @@ export function CheckoutModal({
                       className="flex items-center justify-between gap-4 py-3"
                     >
                       <span className="text-[#171717]">
-                        {product.name[lang]}{' '}
+                        {getLocalizedText(product.name, lang)}{' '}
                         <span className="text-[#57534E] tabular-nums">× {quantity}</span>
                       </span>
                       <span className="font-medium text-[#171717] tabular-nums">
@@ -320,7 +321,7 @@ export function CheckoutModal({
 
               {/* Manager Payment Instructions Banner */}
               <div className="mt-4 border border-[#E6DFD2] bg-[#FAF7F2] p-4 text-xs leading-relaxed text-[#57534E]">
-                {lang === 'fa'
+                {isRtlLanguage(lang)
                   ? storeSettings.paymentInstructionsFa
                   : storeSettings.paymentInstructionsEn}
               </div>
@@ -572,13 +573,13 @@ export function CheckoutModal({
                     <div className="flex min-w-0 items-center gap-3">
                       <img
                         src={product.imageUrl}
-                        alt={product.name[lang]}
+                        alt={getLocalizedText(product.name, lang)}
                         referrerPolicy="no-referrer"
                         className="h-12 w-14 shrink-0 border border-[#E6DFD2] object-cover"
                       />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-[#102A54]">
-                          {product.name[lang]}
+                          {getLocalizedText(product.name, lang)}
                         </p>
                         <p className="text-xs text-[#57534E] tabular-nums">× {quantity}</p>
                       </div>
