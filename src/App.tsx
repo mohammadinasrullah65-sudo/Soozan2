@@ -7,16 +7,18 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Hammer, LogIn, LogOut, Package, Shield, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
 import { AdminPortal } from './components/AdminPortal';
 import { BuyerOrdersModal } from './components/BuyerOrdersModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
+import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { CustomRequestSection } from './components/CustomRequestSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { ProducerPortal } from './components/ProducerPortal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
@@ -35,20 +37,26 @@ import {
   DEFAULT_STORE_SETTINGS,
   mapFirestoreCustomRequest,
   mapFirestoreOrder,
+  mapFirestorePayoutConfirmation,
   mapFirestoreProduct,
+  mapFirestoreReview,
 } from './lib/firestoreStore';
+import { isRtlLanguage } from './lib/i18n';
 import {
   ActiveSection,
   CartItem,
   CategoryId,
   CustomRequest,
+  CustomerReview,
   Language,
   OrderRecord,
+  PayoutConfirmation,
   Product,
   StoreSettings,
 } from './types/store';
 
 const CART_STORAGE_KEY = 'soozan_cart_v1';
+const LANG_STORAGE_KEY = 'soozan_lang_v1';
 
 const CATEGORY_ORDER: CategoryId[] = [
   'all',
@@ -59,7 +67,15 @@ const CATEGORY_ORDER: CategoryId[] = [
 ];
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('en');
+  const [lang, setLang] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'en' || saved === 'fa' || saved === 'ps') return saved;
+    } catch {
+      // Ignore storage read errors
+    }
+    return 'en';
+  });
   const [activeSection, setActiveSection] = useState<ActiveSection>('buyers');
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
   const [user, setUser] = useState<User | null>(null);
@@ -72,6 +88,15 @@ export default function App() {
   const [allAdminOrders, setAllAdminOrders] = useState<OrderRecord[]>([]);
   const [publicCustomRequests, setPublicCustomRequests] = useState<CustomRequest[]>([]);
   const [allAdminCustomRequests, setAllAdminCustomRequests] = useState<CustomRequest[]>([]);
+  const [approvedReviews, setApprovedReviews] = useState<CustomerReview[]>([]);
+  const [allAdminReviews, setAllAdminReviews] = useState<CustomerReview[]>([]);
+  const [approvedPayoutConfirmations, setApprovedPayoutConfirmations] = useState<
+    PayoutConfirmation[]
+  >([]);
+  const [myPayoutConfirmations, setMyPayoutConfirmations] = useState<PayoutConfirmation[]>([]);
+  const [allAdminPayoutConfirmations, setAllAdminPayoutConfirmations] = useState<
+    PayoutConfirmation[]
+  >([]);
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -93,11 +118,16 @@ export default function App() {
     user && user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL
   );
 
-  // Sync HTML lang, dir, and title
+  // Sync HTML lang, dir, title, and preference
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    document.title = lang === 'fa' ? 'سوزن' : 'Soozan';
+    document.documentElement.dir = isRtlLanguage(lang) ? 'rtl' : 'ltr';
+    document.title = lang === 'en' ? 'Soozan' : 'سوزن';
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage write errors
+    }
   }, [lang]);
 
   // Persist cart
@@ -237,12 +267,75 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Admin All Products, Orders & Custom Requests listeners
+  // Public Approved Reviews & Approved Artisan Payout Confirmations listeners
+  useEffect(() => {
+    const revQuery = query(collection(db, 'reviews'), where('status', '==', 'approved'));
+    const unsubRev = onSnapshot(
+      revQuery,
+      (snapshot) => {
+        const loaded = snapshot.docs
+          .map((d) => mapFirestoreReview(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setApprovedReviews(loaded);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'reviews');
+      }
+    );
+
+    const payQuery = query(
+      collection(db, 'payoutConfirmations'),
+      where('status', '==', 'approved')
+    );
+    const unsubPay = onSnapshot(
+      payQuery,
+      (snapshot) => {
+        const loaded = snapshot.docs
+          .map((d) => mapFirestorePayoutConfirmation(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setApprovedPayoutConfirmations(loaded);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'payoutConfirmations');
+      }
+    );
+
+    return () => {
+      unsubRev();
+      unsubPay();
+    };
+  }, []);
+
+  // Signed-in Artisan's Own Payout Confirmations listener
+  useEffect(() => {
+    if (!authReady || !user) {
+      setMyPayoutConfirmations([]);
+      return;
+    }
+    const q = query(collection(db, 'payoutConfirmations'), where('authorUid', '==', user.uid));
+    const unsub = onSnapshot(
+      q,
+      (snapshot) => {
+        const loaded = snapshot.docs
+          .map((d) => mapFirestorePayoutConfirmation(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setMyPayoutConfirmations(loaded);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'payoutConfirmations');
+      }
+    );
+    return () => unsub();
+  }, [authReady, user]);
+
+  // Admin All Products, Orders, Custom Requests, Reviews & Payout Confirmations listeners
   useEffect(() => {
     if (!authReady || !isAdmin) {
       setAllAdminProducts([]);
       setAllAdminOrders([]);
       setAllAdminCustomRequests([]);
+      setAllAdminReviews([]);
+      setAllAdminPayoutConfirmations([]);
       return;
     }
 
@@ -285,10 +378,38 @@ export default function App() {
       }
     );
 
+    const unsubReviews = onSnapshot(
+      collection(db, 'reviews'),
+      (snapshot) => {
+        const loaded = snapshot.docs
+          .map((d) => mapFirestoreReview(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setAllAdminReviews(loaded);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'reviews');
+      }
+    );
+
+    const unsubPayoutConfirmations = onSnapshot(
+      collection(db, 'payoutConfirmations'),
+      (snapshot) => {
+        const loaded = snapshot.docs
+          .map((d) => mapFirestorePayoutConfirmation(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setAllAdminPayoutConfirmations(loaded);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'payoutConfirmations');
+      }
+    );
+
     return () => {
       unsubProducts();
       unsubOrders();
       unsubCustomRequests();
+      unsubReviews();
+      unsubPayoutConfirmations();
     };
   }, [authReady, isAdmin]);
 
@@ -318,8 +439,8 @@ export default function App() {
     [cart]
   );
 
-  const handleToggleLanguage = () => {
-    setLang((prev) => (prev === 'en' ? 'fa' : 'en'));
+  const handleChangeLanguage = (nextLang: Language) => {
+    setLang(nextLang);
   };
 
   const handleAddToCart = (product: Product) => {
@@ -361,106 +482,49 @@ export default function App() {
     setCart([]);
   };
 
+  const BackArrowIcon = isRtlLanguage(lang) ? ArrowRight : ArrowLeft;
+
   return (
     <div className="min-h-screen bg-white text-[#171717]">
       <Header
         lang={lang}
         copy={copy}
+        activeSection={activeSection}
         cartCount={cartCount}
-        onToggleLanguage={handleToggleLanguage}
+        ordersCount={myOrders.length}
+        user={user}
+        isAdmin={isAdmin}
+        onChangeLanguage={handleChangeLanguage}
         onOpenCart={() => setIsCartOpen(true)}
+        onOpenOrders={() => setIsOrdersModalOpen(true)}
+        onSignIn={() => void signInWithGoogle()}
+        onSignOut={() => void signOutAccount()}
         onSelectSection={setActiveSection}
       />
 
-      {/* Two-Section Switcher & Account Strip */}
-      <div className="border-b border-[#E6DFD2] bg-[#FAF7F2]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2">
+      {activeSection !== 'buyers' && (
+        <div className="border-b border-[#E6DFD2] bg-[#FAF7F2]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
             <button
               type="button"
-              onClick={() => setActiveSection('buyers')}
-              className={`inline-flex min-h-[38px] items-center gap-2 border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                activeSection === 'buyers'
-                  ? 'border-[#102A54] bg-[#102A54] text-white'
-                  : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
-              }`}
+              onClick={() => {
+                setActiveSection('buyers');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#102A54] transition-colors hover:text-[#B58D45]"
             >
-              <ShoppingBag className="h-3.5 w-3.5 text-[#D9C398]" aria-hidden="true" />
-              <span>{copy.sections.buyersTab}</span>
+              <BackArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.menu.backToStore}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveSection('producers')}
-              className={`inline-flex min-h-[38px] items-center gap-2 border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                activeSection === 'producers'
-                  ? 'border-[#102A54] bg-[#102A54] text-white'
-                  : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
-              }`}
-            >
-              <Hammer className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
-              <span>{copy.sections.producersTab}</span>
-            </button>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setActiveSection('admin')}
-                className={`inline-flex min-h-[38px] items-center gap-2 border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  activeSection === 'admin'
-                    ? 'border-[#B58D45] bg-[#B58D45] text-white'
-                    : 'border-[#B58D45] bg-white text-[#102A54] hover:bg-[#F4EFE6]'
-                }`}
-              >
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{copy.sections.adminTab}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsOrdersModalOpen(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#E6DFD2] bg-white px-3 py-1.5 font-medium text-[#102A54] hover:border-[#B58D45] whitespace-nowrap"
-                >
-                  <Package className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
-                  <span>
-                    {copy.sections.myOrdersButton} ({myOrders.length})
-                  </span>
-                </button>
-
-                <span className="hidden text-[#57534E] sm:inline">
-                  {copy.sections.signedInAs}{' '}
-                  <strong className="font-medium text-[#102A54]">
-                    {user.displayName || user.email}
-                  </strong>
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => void signOutAccount()}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 text-[#57534E] hover:text-[#102A54] whitespace-nowrap"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copy.sections.signOut}</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void signInWithGoogle()}
-                className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#E6DFD2] bg-white px-3.5 py-1.5 font-medium text-[#102A54] hover:border-[#B58D45] whitespace-nowrap"
-              >
-                <LogIn className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
-                <span>{copy.sections.signIn}</span>
-              </button>
-            )}
+            <span className="text-xs font-medium text-[#57534E]">
+              {activeSection === 'producers'
+                ? copy.sections.producersTab
+                : copy.sections.adminTab}
+            </span>
           </div>
         </div>
-      </div>
+      )}
 
       <main>
         {activeSection === 'producers' ? (
@@ -472,6 +536,8 @@ export default function App() {
             myProducts={myProducerProducts}
             approvedProducts={approvedProducts}
             customRequests={publicCustomRequests}
+            approvedPayoutConfirmations={approvedPayoutConfirmations}
+            myPayoutConfirmations={myPayoutConfirmations}
           />
         ) : activeSection === 'admin' && isAdmin && user ? (
           <AdminPortal
@@ -481,6 +547,8 @@ export default function App() {
             products={adminCatalogProducts}
             orders={allAdminOrders}
             customRequests={allAdminCustomRequests}
+            reviews={allAdminReviews}
+            payoutConfirmations={allAdminPayoutConfirmations}
             storeSettings={storeSettings}
             hasFirestoreProducts={allAdminProducts.length > 0}
           />
@@ -586,6 +654,23 @@ export default function App() {
               customRequests={publicCustomRequests}
             />
 
+            <CommunityTrustSection
+              lang={lang}
+              copy={copy}
+              user={user}
+              isAdmin={isAdmin}
+              approvedReviews={approvedReviews}
+              approvedPayoutConfirmations={approvedPayoutConfirmations}
+              onOpenArtisanConfirm={() => {
+                setActiveSection('producers');
+                window.setTimeout(() => {
+                  document.getElementById('payout-confirmation')?.scrollIntoView({
+                    behavior: 'smooth',
+                  });
+                }, 80);
+              }}
+            />
+
             <AboutSection copy={copy} />
           </>
         )}
@@ -640,6 +725,8 @@ export default function App() {
         orders={myOrders}
         onClose={() => setIsOrdersModalOpen(false)}
       />
+
+      <OfflineIndicator copy={copy} />
     </div>
   );
 }
