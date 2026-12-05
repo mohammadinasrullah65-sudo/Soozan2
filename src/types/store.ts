@@ -1,4 +1,4 @@
-export type Language = 'en' | 'fa';
+export type Language = 'en' | 'fa' | 'ps';
 
 export type ActiveSection = 'buyers' | 'producers' | 'admin';
 
@@ -22,6 +22,7 @@ export type ShippingStatus = 'pending_review' | 'packed_kabul' | 'shipped_dhl' |
 export interface LocalizedText {
   en: string;
   fa: string;
+  ps?: string;
 }
 
 export interface Product {
@@ -163,5 +164,37 @@ export interface CustomOffer {
   note: string;
   status: CustomOfferStatus;
   createdAtMs: number;
+}
+
+export type ModerationStatus = 'pending' | 'approved' | 'rejected';
+
+export interface CustomerReview {
+  id: string;
+  authorUid: string;
+  reviewerName: string;
+  reviewerCountry: string;
+  purchasedCraft: string;
+  rating: number;
+  comment: string;
+  status: ModerationStatus;
+  createdAtMs: number;
+}
+
+export interface PayoutConfirmation {
+  id: string;
+  authorUid: string;
+  artisanName: string;
+  artisanLocation: string;
+  craftItem: string;
+  amountNote: string;
+  confirmationMessage: string;
+  status: ModerationStatus;
+  createdAtMs: number;
+}
+
+export interface PayoutConfirmationContact {
+  authorUid: string;
+  contactPlatform: ContactPlatform;
+  artisanContact: string;
 }
 
