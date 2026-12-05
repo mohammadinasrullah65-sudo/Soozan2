@@ -286,6 +286,100 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // CustomerReview Blueprint
+    function hasAllowedReviewKeys(data) {
+      let keys = [
+        'authorUid', 'reviewerName', 'reviewerCountry', 'purchasedCraft',
+        'rating', 'comment', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidReviewFields(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.reviewerName is string && data.reviewerName.size() >= 2 && data.reviewerName.size() <= 100
+        && data.reviewerCountry is string && data.reviewerCountry.size() >= 2 && data.reviewerCountry.size() <= 80
+        && data.purchasedCraft is string && data.purchasedCraft.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1000
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReviewCreate(data) {
+      return hasAllowedReviewKeys(data)
+        && isValidReviewFields(data)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (
+          (isAdmin() && data.authorUid == request.auth.uid) ||
+          (isVerifiedUser() && data.authorUid == request.auth.uid && data.status == 'pending') ||
+          (isValidSocialProducerId(data.authorUid) && data.status == 'pending')
+        );
+    }
+
+    function isValidReviewUpdate(data) {
+      return hasAllowedReviewKeys(data)
+        && isValidReviewFields(data)
+        && data.authorUid == existing().authorUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    // PayoutConfirmation Blueprint
+    function hasAllowedPayoutConfirmationKeys(data) {
+      let keys = [
+        'authorUid', 'artisanName', 'artisanLocation', 'craftItem',
+        'amountNote', 'confirmationMessage', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidPayoutConfirmationFields(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.artisanName is string && data.artisanName.size() >= 2 && data.artisanName.size() <= 120
+        && data.artisanLocation is string && data.artisanLocation.size() >= 2 && data.artisanLocation.size() <= 100
+        && data.craftItem is string && data.craftItem.size() >= 2 && data.craftItem.size() <= 120
+        && data.amountNote is string && data.amountNote.size() <= 80
+        && data.confirmationMessage is string && data.confirmationMessage.size() >= 5 && data.confirmationMessage.size() <= 1000
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayoutConfirmationCreate(data) {
+      return hasAllowedPayoutConfirmationKeys(data)
+        && isValidPayoutConfirmationFields(data)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && (
+          (isAdmin() && data.authorUid == request.auth.uid) ||
+          (isVerifiedUser() && data.authorUid == request.auth.uid && data.status == 'pending') ||
+          (isValidSocialProducerId(data.authorUid) && data.status == 'pending')
+        );
+    }
+
+    function isValidPayoutConfirmationUpdate(data) {
+      return hasAllowedPayoutConfirmationKeys(data)
+        && isValidPayoutConfirmationFields(data)
+        && data.authorUid == existing().authorUid
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPayoutConfirmationContact(data, parentConfirmationId) {
+      let keys = ['authorUid', 'contactPlatform', 'artisanContact', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.contactPlatform in ['whatsapp', 'telegram', 'instagram', 'facebook', 'phone', 'google']
+        && data.artisanContact is string && data.artisanContact.size() >= 3 && data.artisanContact.size() <= 80
+        && data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/payoutConfirmations/$(parentConfirmationId))
+        && get(/databases/$(database)/documents/payoutConfirmations/$(parentConfirmationId)).data.authorUid == data.authorUid;
+    }
+
     // Products Collection
     match /products/{productId} {
       allow get: if isValidId(productId) && (
@@ -456,6 +550,75 @@ service cloud.firestore {
         && settingId == 'main'
         && isValidStoreSettings(incoming());
       allow delete: if false;
+    }
+
+    // Customer Reviews Collection
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        existing().status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidId(reviewId)
+        && isValidReviewCreate(incoming());
+
+      allow update: if isAdmin()
+        && isValidId(reviewId)
+        && isValidReviewUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'rating', 'comment', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // Artisan Payout Confirmations Collection
+    match /payoutConfirmations/{confirmationId} {
+      allow get: if isValidId(confirmationId) && (
+        existing().status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidId(confirmationId)
+        && isValidPayoutConfirmationCreate(incoming());
+
+      allow update: if isAdmin()
+        && isValidId(confirmationId)
+        && isValidPayoutConfirmationUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'confirmationMessage', 'amountNote', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(confirmationId);
+
+      match /private/contact {
+        allow get: if isValidId(confirmationId) && (
+          isAdmin() ||
+          (isSignedIn() && existing().authorUid == request.auth.uid)
+        );
+        allow list: if false;
+        allow create: if isValidId(confirmationId)
+          && isValidPayoutConfirmationContact(incoming(), confirmationId)
+          && (
+            isAdmin() ||
+            (isVerifiedUser() && incoming().authorUid == request.auth.uid) ||
+            isValidSocialProducerId(incoming().authorUid)
+          );
+        allow update: if isAdmin()
+          && isValidId(confirmationId)
+          && isValidPayoutConfirmationContact(incoming(), confirmationId);
+        allow delete: if isAdmin() && isValidId(confirmationId);
+      }
     }
   }
 }

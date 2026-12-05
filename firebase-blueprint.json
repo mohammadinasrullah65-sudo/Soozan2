@@ -382,6 +382,58 @@
         "producerUid", "artisanName", "contactPlatform", "artisanContact",
         "quotedPriceUsd", "estimatedDays", "note", "status", "createdAt", "updatedAt"
       ]
+    },
+    "CustomerReview": {
+      "title": "CustomerReview",
+      "description": "Public customer review and star rating moderated by the Soozan store manager.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "reviewerCountry": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "purchasedCraft": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid", "reviewerName", "reviewerCountry", "purchasedCraft",
+        "rating", "comment", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "PayoutConfirmation": {
+      "title": "PayoutConfirmation",
+      "description": "Direct confirmation message from an Afghan tailor, weaver, or artisan seller reassuring buyers that they received their payment.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "artisanName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "artisanLocation": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "craftItem": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "amountNote": { "type": "string", "maxLength": 80 },
+        "confirmationMessage": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid", "artisanName", "artisanLocation", "craftItem",
+        "amountNote", "confirmationMessage", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "PayoutConfirmationContact": {
+      "title": "PayoutConfirmationContact",
+      "description": "Private verification contact for an artisan payout confirmation, isolated to the author and store manager.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "contactPlatform": { "type": "string", "enum": ["whatsapp", "telegram", "instagram", "facebook", "phone", "google"] },
+        "artisanContact": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "contactPlatform", "artisanContact", "updatedAt"]
     }
   },
   "firestore": {
@@ -412,6 +464,18 @@
     "/customRequests/{requestId}/offers/{offerId}": {
       "schema": { "$ref": "#/entities/CustomOffer" },
       "description": "Producer applications/offers to fulfill a custom craft request."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerReview" },
+      "description": "Moderated customer reviews and star ratings displayed on the storefront."
+    },
+    "/payoutConfirmations/{confirmationId}": {
+      "schema": { "$ref": "#/entities/PayoutConfirmation" },
+      "description": "Moderated direct artisan payout confirmations reassuring buyers that Afghan men and women artisans receive their earnings."
+    },
+    "/payoutConfirmations/{confirmationId}/private/contact": {
+      "schema": { "$ref": "#/entities/PayoutConfirmationContact" },
+      "description": "Private artisan verification contact for payout confirmations, accessible only to the author and store manager."
     }
   }
 }
