@@ -26,10 +26,14 @@ import {
   CustomRequest,
   CustomRequestContact,
   CustomRequestStatus,
+  CustomerReview,
+  ModerationStatus,
   OrderItemSnapshot,
   OrderRecord,
   PaymentMethodId,
   PaymentStatus,
+  PayoutConfirmation,
+  PayoutConfirmationContact,
   ProducerPrivateContact,
   Product,
   ProductStatus,
@@ -41,6 +45,8 @@ import {
 const SOCIAL_ID_STORAGE_KEY = 'soozan_social_producer_id_v1';
 const GUEST_SUBMISSIONS_KEY = 'soozan_guest_submissions_v1';
 const GUEST_OFFER_REQUESTS_KEY = 'soozan_guest_offer_requests_v1';
+const GUEST_REVIEWS_KEY = 'soozan_guest_reviews_v1';
+const GUEST_PAYOUT_CONFIRMATIONS_KEY = 'soozan_guest_payout_confirmations_v1';
 
 export function getOrCreateSocialProducerId(): string {
   try {
@@ -70,9 +76,57 @@ export function loadGuestSubmissions(): Product[] {
 
 export function saveGuestSubmission(product: Product): Product[] {
   const existing = loadGuestSubmissions().filter((p) => p.id !== product.id);
-  const next = [product, ...existing];
+  const next = [product, ...existing].slice(0, 20);
   try {
     localStorage.setItem(GUEST_SUBMISSIONS_KEY, JSON.stringify(next));
+  } catch {
+    // Strip large inline base64 previews from older entries if localStorage quota is full
+    const compact = next.map((item, idx) =>
+      idx > 0 && item.imageUrl.startsWith('data:') ? { ...item, imageUrl: '' } : item
+    );
+    try {
+      localStorage.setItem(GUEST_SUBMISSIONS_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+  return next;
+}
+
+export function loadGuestReviews(): CustomerReview[] {
+  try {
+    const raw = localStorage.getItem(GUEST_REVIEWS_KEY);
+    return raw ? (JSON.parse(raw) as CustomerReview[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGuestReview(review: CustomerReview): CustomerReview[] {
+  const existing = loadGuestReviews().filter((r) => r.id !== review.id);
+  const next = [review, ...existing].slice(0, 15);
+  try {
+    localStorage.setItem(GUEST_REVIEWS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota issues
+  }
+  return next;
+}
+
+export function loadGuestPayoutConfirmations(): PayoutConfirmation[] {
+  try {
+    const raw = localStorage.getItem(GUEST_PAYOUT_CONFIRMATIONS_KEY);
+    return raw ? (JSON.parse(raw) as PayoutConfirmation[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGuestPayoutConfirmation(item: PayoutConfirmation): PayoutConfirmation[] {
+  const existing = loadGuestPayoutConfirmations().filter((p) => p.id !== item.id);
+  const next = [item, ...existing].slice(0, 15);
+  try {
+    localStorage.setItem(GUEST_PAYOUT_CONFIRMATIONS_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage quota issues
   }
@@ -760,4 +814,209 @@ export async function deleteCustomRequestAdmin(requestId: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export function mapFirestoreReview(id: string, data: Record<string, unknown>): CustomerReview {
+  const createdAtVal = data.createdAt;
+  let createdAtMs = Date.now();
+  if (createdAtVal instanceof Timestamp) {
+    createdAtMs = createdAtVal.toMillis();
+  }
+
+  return {
+    id,
+    authorUid: String(data.authorUid ?? ''),
+    reviewerName: String(data.reviewerName ?? ''),
+    reviewerCountry: String(data.reviewerCountry ?? ''),
+    purchasedCraft: String(data.purchasedCraft ?? ''),
+    rating: Math.max(1, Math.min(5, Number(data.rating ?? 5))),
+    comment: String(data.comment ?? ''),
+    status: (data.status as ModerationStatus) ?? 'pending',
+    createdAtMs,
+  };
+}
+
+export async function createCustomerReview(params: {
+  authorUid: string;
+  reviewerName: string;
+  reviewerCountry: string;
+  purchasedCraft: string;
+  rating: number;
+  comment: string;
+  status?: ModerationStatus;
+}): Promise<string> {
+  const reviewId = sanitizeDocId('rev');
+  const path = `reviews/${reviewId}`;
+  try {
+    await setDoc(doc(db, 'reviews', reviewId), {
+      authorUid: params.authorUid.slice(0, 128),
+      reviewerName: params.reviewerName.trim().slice(0, 100),
+      reviewerCountry: params.reviewerCountry.trim().slice(0, 80),
+      purchasedCraft: params.purchasedCraft.trim().slice(0, 120),
+      rating: Math.max(1, Math.min(5, Math.round(Number(params.rating) || 5))),
+      comment: params.comment.trim().slice(0, 1000),
+      status: params.status ?? 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return reviewId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateReviewAdmin(
+  reviewId: string,
+  updates: { status: ModerationStatus; rating?: number; comment?: string }
+): Promise<void> {
+  const path = `reviews/${reviewId}`;
+  try {
+    const payload: Record<string, unknown> = {
+      status: updates.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof updates.rating === 'number') {
+      payload.rating = Math.max(1, Math.min(5, Math.round(updates.rating)));
+    }
+    if (typeof updates.comment === 'string') {
+      payload.comment = updates.comment.trim().slice(0, 1000);
+    }
+    await updateDoc(doc(db, 'reviews', reviewId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteReviewAdmin(reviewId: string): Promise<void> {
+  const path = `reviews/${reviewId}`;
+  try {
+    await deleteDoc(doc(db, 'reviews', reviewId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function mapFirestorePayoutConfirmation(
+  id: string,
+  data: Record<string, unknown>
+): PayoutConfirmation {
+  const createdAtVal = data.createdAt;
+  let createdAtMs = Date.now();
+  if (createdAtVal instanceof Timestamp) {
+    createdAtMs = createdAtVal.toMillis();
+  }
+
+  return {
+    id,
+    authorUid: String(data.authorUid ?? ''),
+    artisanName: String(data.artisanName ?? ''),
+    artisanLocation: String(data.artisanLocation ?? ''),
+    craftItem: String(data.craftItem ?? ''),
+    amountNote: String(data.amountNote ?? ''),
+    confirmationMessage: String(data.confirmationMessage ?? ''),
+    status: (data.status as ModerationStatus) ?? 'pending',
+    createdAtMs,
+  };
+}
+
+export async function createPayoutConfirmationWithContact(params: {
+  authorUid: string;
+  artisanName: string;
+  artisanLocation: string;
+  craftItem: string;
+  amountNote: string;
+  confirmationMessage: string;
+  contactPlatform: ContactPlatform;
+  artisanContact: string;
+  status?: ModerationStatus;
+}): Promise<string> {
+  const confId = sanitizeDocId('pay');
+  const path = `payoutConfirmations/${confId}`;
+  try {
+    await setDoc(doc(db, 'payoutConfirmations', confId), {
+      authorUid: params.authorUid.slice(0, 128),
+      artisanName: params.artisanName.trim().slice(0, 120),
+      artisanLocation: params.artisanLocation.trim().slice(0, 100),
+      craftItem: params.craftItem.trim().slice(0, 120),
+      amountNote: params.amountNote.trim().slice(0, 80),
+      confirmationMessage: params.confirmationMessage.trim().slice(0, 1000),
+      status: params.status ?? 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+
+  const contactPath = `payoutConfirmations/${confId}/private/contact`;
+  try {
+    await setDoc(doc(db, 'payoutConfirmations', confId, 'private', 'contact'), {
+      authorUid: params.authorUid.slice(0, 128),
+      contactPlatform: params.contactPlatform,
+      artisanContact: params.artisanContact.trim().slice(0, 80),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, contactPath);
+  }
+
+  return confId;
+}
+
+export async function getPayoutConfirmationContact(
+  confirmationId: string
+): Promise<PayoutConfirmationContact | null> {
+  const path = `payoutConfirmations/${confirmationId}/private/contact`;
+  try {
+    const snap = await getDoc(
+      doc(db, 'payoutConfirmations', confirmationId, 'private', 'contact')
+    );
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return {
+      authorUid: String(d.authorUid ?? ''),
+      contactPlatform: (d.contactPlatform as ContactPlatform) ?? 'whatsapp',
+      artisanContact: String(d.artisanContact ?? ''),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function updatePayoutConfirmationAdmin(
+  confirmationId: string,
+  updates: { status: ModerationStatus; confirmationMessage?: string; amountNote?: string }
+): Promise<void> {
+  const path = `payoutConfirmations/${confirmationId}`;
+  try {
+    const payload: Record<string, unknown> = {
+      status: updates.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof updates.confirmationMessage === 'string') {
+      payload.confirmationMessage = updates.confirmationMessage.trim().slice(0, 1000);
+    }
+    if (typeof updates.amountNote === 'string') {
+      payload.amountNote = updates.amountNote.trim().slice(0, 80);
+    }
+    await updateDoc(doc(db, 'payoutConfirmations', confirmationId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deletePayoutConfirmationAdmin(confirmationId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'payoutConfirmations', confirmationId, 'private', 'contact'));
+  } catch {
+    // Contact doc may not exist
+  }
+
+  const path = `payoutConfirmations/${confirmationId}`;
+  try {
+    await deleteDoc(doc(db, 'payoutConfirmations', confirmationId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 
