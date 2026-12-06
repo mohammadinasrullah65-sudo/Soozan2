@@ -198,7 +198,34 @@ export interface StoreCopy {
       catalog: string;
       customRequests: string;
       trust: string;
+      analytics: string;
       settings: string;
+    };
+    analytics: {
+      title: string;
+      subtitle: string;
+      refreshButton: string;
+      loading: string;
+      totalVisitsLabel: string;
+      uniqueVisitorsLabel: string;
+      todayVisitsLabel: string;
+      todayUniqueLabel: string;
+      pwaInstallsLabel: string;
+      activeBuyersLabel: string;
+      activeArtisansLabel: string;
+      customRequestsCountLabel: string;
+      reviewsAndTrustLabel: string;
+      languageBreakdownTitle: string;
+      deviceBreakdownTitle: string;
+      mobileLabel: string;
+      desktopLabel: string;
+      installedAppLabel: string;
+      browserLabel: string;
+      recentVisitsTitle: string;
+      recentVisitsEmpty: string;
+      newVisitorBadge: string;
+      returningVisitorBadge: string;
+      sampleNote: string;
     };
     seedShowcaseButton: string;
     addNewProductButton: string;
@@ -642,7 +669,35 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         catalog: 'Catalog & Producer Samples',
         customRequests: 'Custom Requests & Offers',
         trust: 'Reviews & Payout Trust',
+        analytics: 'Visitors & Usage Stats',
         settings: 'Manager Contact & Payment Rules',
+      },
+      analytics: {
+        title: 'Visitors & Storefront Activity',
+        subtitle:
+          'Private manager-only overview of storefront visits, unique devices, language preferences, and active marketplace participants.',
+        refreshButton: 'Refresh Stats',
+        loading: 'Loading visitor analytics...',
+        totalVisitsLabel: 'Total Visits (All Time)',
+        uniqueVisitorsLabel: 'Unique Visitors / Devices',
+        todayVisitsLabel: "Today's Visits (UTC)",
+        todayUniqueLabel: "Today's Unique Visitors",
+        pwaInstallsLabel: 'Installed App Sessions',
+        activeBuyersLabel: 'Active Buyers (Ordered)',
+        activeArtisansLabel: 'Registered Artisans',
+        customRequestsCountLabel: 'Custom Craft Requests',
+        reviewsAndTrustLabel: 'Reviews & Payout Confirmations',
+        languageBreakdownTitle: 'Visitor Language Usage',
+        deviceBreakdownTitle: 'Device & App Access',
+        mobileLabel: 'Mobile',
+        desktopLabel: 'Desktop',
+        installedAppLabel: 'Installed App (PWA)',
+        browserLabel: 'Web Browser',
+        recentVisitsTitle: 'Recent Storefront Sessions',
+        recentVisitsEmpty: 'No visitor sessions recorded yet.',
+        newVisitorBadge: 'New Visitor',
+        returningVisitorBadge: 'Returning',
+        sampleNote: 'Language and device shares are calculated from up to the latest 250 visits.',
       },
       seedShowcaseButton: 'Load Default Showcase into Database',
       addNewProductButton: 'Add New Sample Directly',
@@ -1132,7 +1187,35 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         catalog: 'مدیریت نمونه‌ها و تایید تولیدکننده‌ها',
         customRequests: 'سفارش‌های اختصاصی و پیشنهادها',
         trust: 'نظرات مشتریان و اطمینان پرداخت',
+        analytics: 'آمار بازدید و کاربران',
         settings: 'تنظیمات شماره تماس و دریافت وجه',
+      },
+      analytics: {
+        title: 'آمار بازدیدکننده‌ها و استفاده از سایت',
+        subtitle:
+          'گزارش خصوصی ویژه مدیر درباره تعداد کل بازدیدها، دستگاه‌های یکتا، زبان‌های استفاده‌شده و فعالیت خریداران و صنعت‌گران.',
+        refreshButton: 'به‌روزرسانی آمار',
+        loading: 'در حال بارگذاری آمار بازدید...',
+        totalVisitsLabel: 'کل بازدیدها',
+        uniqueVisitorsLabel: 'بازدیدکننده‌های یکتا',
+        todayVisitsLabel: 'بازدیدهای امروز',
+        todayUniqueLabel: 'کاربران یکتای امروز',
+        pwaInstallsLabel: 'استفاده از اپلیکیشن نصب‌شده',
+        activeBuyersLabel: 'خریداران فعال (ثبت سفارش)',
+        activeArtisansLabel: 'تولیدکننده‌های فعال',
+        customRequestsCountLabel: 'سفارش‌های اختصاصی',
+        reviewsAndTrustLabel: 'نظرات و تاییدیه‌های دستمزد',
+        languageBreakdownTitle: 'زبان مورد استفاده بازدیدکننده‌ها',
+        deviceBreakdownTitle: 'نوع دستگاه و نحوه ورود',
+        mobileLabel: 'موبایل',
+        desktopLabel: 'کمپیوتر',
+        installedAppLabel: 'اپلیکیشن نصب‌شده',
+        browserLabel: 'مرورگر وب',
+        recentVisitsTitle: 'آخرین بازدیدهای ثبت‌شده',
+        recentVisitsEmpty: 'هنوز بازدیدی ثبت نشده است.',
+        newVisitorBadge: 'بازدیدکننده جدید',
+        returningVisitorBadge: 'بازگشت مجدد',
+        sampleNote: 'سهم زبان‌ها و دستگاه‌ها بر اساس ۲۵۰ بازدید اخیر محاسبه می‌شود.',
       },
       seedShowcaseButton: 'ثبت ۵ نمونه پایه در دیتابیس برای ویرایش و حذف',
       addNewProductButton: 'افزودن مستقیم نمونه جدید',
@@ -1622,7 +1705,35 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         catalog: 'نمونې او د تولیدوونکو تایید',
         customRequests: 'ځانګړي سفارشونه او وړاندیزونه',
         trust: 'نظرونه او د پیسو ډاډ',
+        analytics: 'د لیدونکو او کاروونکو شمېر',
         settings: 'د مدیر اړیکې او پیسو تنظیمات',
+      },
+      analytics: {
+        title: 'د لیدونکو او کاروونکو احصایه',
+        subtitle:
+          'یوازې د مدیر لپاره ځانګړی راپور چې د ټولو لیدنو شمېر، بېل لیدونکي، کارول شوې ژبې او د پېرودونکو او صنعتګرانو فعالیت ښيي.',
+        refreshButton: 'شمېرې تازه کول',
+        loading: 'د لیدونکو شمېرې پورته کېږي...',
+        totalVisitsLabel: 'ټولې لیدنې',
+        uniqueVisitorsLabel: 'بېل لیدونکي / موبایلونه',
+        todayVisitsLabel: 'د نن ورځې لیدنې',
+        todayUniqueLabel: 'د نن بېل لیدونکي',
+        pwaInstallsLabel: 'د نصب شوي اپلیکیشن کارول',
+        activeBuyersLabel: 'فعال پېرودونکي',
+        activeArtisansLabel: 'فعال صنعتګران',
+        customRequestsCountLabel: 'ځانګړي سفارشونه',
+        reviewsAndTrustLabel: 'نظرونه او د پیسو تاییدونه',
+        languageBreakdownTitle: 'د لیدونکو کارول شوې ژبه',
+        deviceBreakdownTitle: 'د وسیله او اپلیکیشن ډول',
+        mobileLabel: 'موبایل',
+        desktopLabel: 'کمپیوټر',
+        installedAppLabel: 'نصب شوی اپلیکیشن',
+        browserLabel: 'ویب براوزر',
+        recentVisitsTitle: 'وروستۍ ثبت شوې لیدنې',
+        recentVisitsEmpty: 'تر اوسه کومه لیدنه نه ده ثبت شوې.',
+        newVisitorBadge: 'نوی لیدونکی',
+        returningVisitorBadge: 'بیا راغلی',
+        sampleNote: 'د ژبې او موبایل فیصدي د وروستیو ۲۵۰ لیدنو پر بنسټ حسابېږي.',
       },
       seedShowcaseButton: 'په ډیټابیس کې ۵ بنسټیزې نمونې ثبتول',
       addNewProductButton: 'نېغ په نېغه نوې نمونه زیاتول',
