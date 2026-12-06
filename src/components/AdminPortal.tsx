@@ -1,17 +1,23 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import {
+  BarChart3,
   Check,
   Database,
   DollarSign,
   Eye,
+  Globe,
   HandHeart,
   MessageCircle,
+  Monitor,
   PackageCheck,
   Plus,
+  RefreshCw,
   Save,
   Shield,
+  Smartphone,
   Star,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
@@ -24,6 +30,7 @@ import {
   deletePayoutConfirmationAdmin,
   deleteProductListing,
   deleteReviewAdmin,
+  fetchSiteAnalyticsAdmin,
   getCustomRequestContact,
   getPayoutConfirmationContact,
   getPrivateProducerContact,
@@ -52,6 +59,7 @@ import {
   ProducerPrivateContact,
   Product,
   ShippingStatus,
+  SiteAnalyticsSummary,
   StoreSettings,
 } from '../types/store';
 
@@ -68,7 +76,7 @@ interface AdminPortalProps {
   hasFirestoreProducts: boolean;
 }
 
-type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'trust' | 'settings';
+type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'trust' | 'analytics' | 'settings';
 
 export function AdminPortal({
   lang,
@@ -124,10 +132,28 @@ export function AdminPortal({
 
   // Settings form
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(storeSettings);
+  const [analyticsSummary, setAnalyticsSummary] = useState<SiteAnalyticsSummary | null>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+
+  const loadAnalytics = useCallback(async () => {
+    setLoadingAnalytics(true);
+    try {
+      const summary = await fetchSiteAnalyticsAdmin();
+      setAnalyticsSummary(summary);
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, []);
 
   useEffect(() => {
     setSettingsForm(storeSettings);
   }, [storeSettings]);
+
+  useEffect(() => {
+    if (activeTab === 'analytics' && !analyticsSummary && !loadingAnalytics) {
+      void loadAnalytics();
+    }
+  }, [activeTab, analyticsSummary, loadingAnalytics, loadAnalytics]);
 
   const showNotice = (key: string) => {
     setSavedFlag(key);
@@ -276,7 +302,9 @@ export function AdminPortal({
 
         {/* Admin Sub-Navigation Tabs */}
         <div className="mt-8 flex flex-wrap gap-2">
-          {(['orders', 'catalog', 'customRequests', 'trust', 'settings'] as AdminTab[]).map((tab) => {
+          {(
+            ['orders', 'catalog', 'customRequests', 'trust', 'analytics', 'settings'] as AdminTab[]
+          ).map((tab) => {
             const pendingTrustCount =
               reviews.filter((r) => r.status === 'pending').length +
               payoutConfirmations.filter((p) => p.status === 'pending').length;
@@ -1255,7 +1283,291 @@ export function AdminPortal({
           </div>
         )}
 
-        {/* TAB 5: MANAGER SETTINGS */}
+        {/* TAB 5: VISITORS & USAGE ANALYTICS */}
+        {activeTab === 'analytics' && (() => {
+          const activeBuyersCount = new Set(
+            orders.map((o) => o.buyerUid || o.email.toLowerCase()).filter(Boolean)
+          ).size;
+          const activeArtisansCount = new Set(
+            products
+              .filter((p) => !p.isDefaultShowcase && p.producerUid)
+              .map((p) => p.producerUid as string)
+          ).size;
+          const sampleTotal = analyticsSummary
+            ? Math.max(
+                1,
+                analyticsSummary.mobileVisitsSample + analyticsSummary.desktopVisitsSample
+              )
+            : 1;
+          const faCount = analyticsSummary?.langBreakdownSample.fa ?? 0;
+          const psCount = analyticsSummary?.langBreakdownSample.ps ?? 0;
+          const enCount = analyticsSummary?.langBreakdownSample.en ?? 0;
+          const mobileCount = analyticsSummary?.mobileVisitsSample ?? 0;
+          const desktopCount = analyticsSummary?.desktopVisitsSample ?? 0;
+          const pwaCount = analyticsSummary?.standaloneVisitsSample ?? 0;
+
+          return (
+            <div className="mt-8 space-y-6">
+              <div className="flex flex-col justify-between gap-4 border border-[#E6DFD2] bg-white p-6 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="font-display flex items-center gap-2 text-2xl font-semibold text-[#102A54]">
+                    <BarChart3 className="h-5 w-5 text-[#B58D45]" aria-hidden="true" />
+                    <span>{copy.adminPortal.analytics.title}</span>
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+                    {copy.adminPortal.analytics.subtitle}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={loadingAnalytics}
+                  onClick={() => void loadAnalytics()}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-2 bg-[#102A54] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#183B75] disabled:opacity-60 whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-[#D9C398] ${
+                      loadingAnalytics ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{copy.adminPortal.analytics.refreshButton}</span>
+                </button>
+              </div>
+
+              {loadingAnalytics && !analyticsSummary ? (
+                <div className="border border-[#E6DFD2] bg-white p-10 text-center text-sm text-[#57534E]">
+                  {copy.adminPortal.analytics.loading}
+                </div>
+              ) : (
+                <>
+                  {/* Traffic KPI Grid */}
+                  <div className="grid grid-cols-2 border border-[#E6DFD2] bg-white sm:grid-cols-5">
+                    <div className="p-5">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.totalVisitsLabel}
+                      </p>
+                      <p className="font-display mt-1 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {(analyticsSummary?.totalVisits ?? 0).toLocaleString('en-US')}
+                      </p>
+                    </div>
+                    <div className="border-s border-[#E6DFD2] p-5">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.uniqueVisitorsLabel}
+                      </p>
+                      <p className="font-display mt-1 text-2xl font-semibold text-[#B58D45] tabular-nums">
+                        {(analyticsSummary?.totalUniqueVisitors ?? 0).toLocaleString('en-US')}
+                      </p>
+                    </div>
+                    <div className="border-t border-[#E6DFD2] p-5 sm:border-s sm:border-t-0">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.todayVisitsLabel}
+                      </p>
+                      <p className="font-display mt-1 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {(analyticsSummary?.todayVisits ?? 0).toLocaleString('en-US')}
+                      </p>
+                    </div>
+                    <div className="border-s border-t border-[#E6DFD2] p-5 sm:border-t-0">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.todayUniqueLabel}
+                      </p>
+                      <p className="font-display mt-1 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {(analyticsSummary?.todayUniqueVisitors ?? 0).toLocaleString('en-US')}
+                      </p>
+                    </div>
+                    <div className="col-span-2 border-t border-[#E6DFD2] p-5 sm:col-span-1 sm:border-s sm:border-t-0">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.pwaInstallsLabel}
+                      </p>
+                      <p className="font-display mt-1 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {pwaCount.toLocaleString('en-US')}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Active Marketplace Participants */}
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <div className="border border-[#E6DFD2] bg-white p-5">
+                      <p className="flex items-center gap-1.5 text-xs text-[#57534E]">
+                        <Users className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                        <span>{copy.adminPortal.analytics.activeBuyersLabel}</span>
+                      </p>
+                      <p className="font-display mt-1.5 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {activeBuyersCount}
+                      </p>
+                    </div>
+                    <div className="border border-[#E6DFD2] bg-white p-5">
+                      <p className="flex items-center gap-1.5 text-xs text-[#57534E]">
+                        <Users className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                        <span>{copy.adminPortal.analytics.activeArtisansLabel}</span>
+                      </p>
+                      <p className="font-display mt-1.5 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {activeArtisansCount}
+                      </p>
+                    </div>
+                    <div className="border border-[#E6DFD2] bg-white p-5">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.customRequestsCountLabel}
+                      </p>
+                      <p className="font-display mt-1.5 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {customRequests.length}
+                      </p>
+                    </div>
+                    <div className="border border-[#E6DFD2] bg-white p-5">
+                      <p className="text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.reviewsAndTrustLabel}
+                      </p>
+                      <p className="font-display mt-1.5 text-2xl font-semibold text-[#102A54] tabular-nums">
+                        {reviews.length + payoutConfirmations.length}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Language & Device Breakdown */}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="border border-[#E6DFD2] bg-white p-6">
+                      <h3 className="font-display flex items-center gap-2 text-lg font-semibold text-[#102A54]">
+                        <Globe className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
+                        <span>{copy.adminPortal.analytics.languageBreakdownTitle}</span>
+                      </h3>
+                      <div className="mt-4 space-y-3 text-xs">
+                        {(
+                          [
+                            { code: 'fa', label: 'فارسی / دری', count: faCount },
+                            { code: 'ps', label: 'پښتو', count: psCount },
+                            { code: 'en', label: 'English', count: enCount },
+                          ] as const
+                        ).map((row) => {
+                          const pct = Math.round((row.count / sampleTotal) * 100);
+                          return (
+                            <div key={row.code}>
+                              <div className="flex items-center justify-between text-[#102A54]">
+                                <span className="font-medium">{row.label}</span>
+                                <span className="tabular-nums text-[#57534E]">
+                                  {row.count} ({pct}%)
+                                </span>
+                              </div>
+                              <div className="mt-1.5 h-2 w-full bg-[#FAF7F2]">
+                                <div
+                                  className="h-2 bg-[#102A54] transition-all"
+                                  style={{ width: `${Math.min(100, pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-4 text-[11px] text-[#57534E]">
+                        {copy.adminPortal.analytics.sampleNote}
+                      </p>
+                    </div>
+
+                    <div className="border border-[#E6DFD2] bg-white p-6">
+                      <h3 className="font-display flex items-center gap-2 text-lg font-semibold text-[#102A54]">
+                        <Smartphone className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
+                        <span>{copy.adminPortal.analytics.deviceBreakdownTitle}</span>
+                      </h3>
+                      <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
+                        <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-4">
+                          <div className="flex items-center gap-1.5 text-[#57534E]">
+                            <Smartphone className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                            <span>{copy.adminPortal.analytics.mobileLabel}</span>
+                          </div>
+                          <p className="font-display mt-1 text-xl font-semibold text-[#102A54] tabular-nums">
+                            {mobileCount} ({Math.round((mobileCount / sampleTotal) * 100)}%)
+                          </p>
+                        </div>
+                        <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-4">
+                          <div className="flex items-center gap-1.5 text-[#57534E]">
+                            <Monitor className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                            <span>{copy.adminPortal.analytics.desktopLabel}</span>
+                          </div>
+                          <p className="font-display mt-1 text-xl font-semibold text-[#102A54] tabular-nums">
+                            {desktopCount} ({Math.round((desktopCount / sampleTotal) * 100)}%)
+                          </p>
+                        </div>
+                        <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-4">
+                          <span className="text-[#57534E]">
+                            {copy.adminPortal.analytics.installedAppLabel}
+                          </span>
+                          <p className="font-display mt-1 text-xl font-semibold text-[#102A54] tabular-nums">
+                            {pwaCount}
+                          </p>
+                        </div>
+                        <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-4">
+                          <span className="text-[#57534E]">
+                            {copy.adminPortal.analytics.browserLabel}
+                          </span>
+                          <p className="font-display mt-1 text-xl font-semibold text-[#102A54] tabular-nums">
+                            {Math.max(0, mobileCount + desktopCount - pwaCount)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Recent Sessions List */}
+                  <div className="border border-[#E6DFD2] bg-white p-6">
+                    <h3 className="font-display text-lg font-semibold text-[#102A54]">
+                      {copy.adminPortal.analytics.recentVisitsTitle}
+                    </h3>
+                    {!analyticsSummary || analyticsSummary.recentVisits.length === 0 ? (
+                      <p className="mt-3 text-xs text-[#57534E]">
+                        {copy.adminPortal.analytics.recentVisitsEmpty}
+                      </p>
+                    ) : (
+                      <div className="mt-4 divide-y divide-[#E6DFD2]">
+                        {analyticsSummary.recentVisits.map((visit) => {
+                          const langLabel =
+                            visit.lang === 'fa'
+                              ? 'فارسی'
+                              : visit.lang === 'ps'
+                                ? 'پښتو'
+                                : 'English';
+                          return (
+                            <div
+                              key={visit.id}
+                              className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center gap-3">
+                                <span
+                                  className={`font-semibold ${
+                                    visit.isNewVisitor ? 'text-[#B58D45]' : 'text-[#102A54]'
+                                  }`}
+                                >
+                                  {visit.isNewVisitor
+                                    ? copy.adminPortal.analytics.newVisitorBadge
+                                    : copy.adminPortal.analytics.returningVisitorBadge}
+                                </span>
+                                <span className="text-[#57534E]">· {langLabel}</span>
+                                <span className="text-[#57534E]">
+                                  ·{' '}
+                                  {visit.deviceType === 'mobile'
+                                    ? copy.adminPortal.analytics.mobileLabel
+                                    : copy.adminPortal.analytics.desktopLabel}
+                                </span>
+                                {visit.isStandalone && (
+                                  <span className="text-[#102A54]">
+                                    · {copy.adminPortal.analytics.installedAppLabel}
+                                  </span>
+                                )}
+                              </div>
+                              <span dir="ltr" className="tabular-nums text-[#57534E]">
+                                {new Date(visit.createdAtMs).toLocaleString()}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* TAB 6: MANAGER SETTINGS */}
         {activeTab === 'settings' && (
           <form
             onSubmit={handleSaveSettings}
