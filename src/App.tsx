@@ -40,6 +40,7 @@ import {
   mapFirestorePayoutConfirmation,
   mapFirestoreProduct,
   mapFirestoreReview,
+  recordSiteVisitOncePerSession,
 } from './lib/firestoreStore';
 import { isRtlLanguage } from './lib/i18n';
 import {
@@ -156,6 +157,17 @@ export default function App() {
     });
     return () => unsub();
   }, []);
+
+  // Log one visit per browser session (excluding manager's own admin sessions)
+  useEffect(() => {
+    if (!authReady) return;
+    if (isAdmin) return;
+    const verifiedUid = user && user.emailVerified ? user.uid : null;
+    void recordSiteVisitOncePerSession({
+      visitorUid: verifiedUid,
+      lang,
+    });
+  }, [authReady, isAdmin, user, lang]);
 
   // Public StoreSettings listener
   useEffect(() => {
