@@ -2,12 +2,17 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -27,6 +32,7 @@ import {
   CustomRequestContact,
   CustomRequestStatus,
   CustomerReview,
+  Language,
   ModerationStatus,
   OrderItemSnapshot,
   OrderRecord,
@@ -39,7 +45,10 @@ import {
   ProductStatus,
   ShippingMethodId,
   ShippingStatus,
+  SiteAnalyticsSummary,
+  SiteVisitRecord,
   StoreSettings,
+  VisitorDeviceType,
 } from '../types/store';
 
 const SOCIAL_ID_STORAGE_KEY = 'soozan_social_producer_id_v1';
@@ -47,6 +56,10 @@ const GUEST_SUBMISSIONS_KEY = 'soozan_guest_submissions_v1';
 const GUEST_OFFER_REQUESTS_KEY = 'soozan_guest_offer_requests_v1';
 const GUEST_REVIEWS_KEY = 'soozan_guest_reviews_v1';
 const GUEST_PAYOUT_CONFIRMATIONS_KEY = 'soozan_guest_payout_confirmations_v1';
+const VISIT_SESSION_LOGGED_KEY = 'soozan_visit_logged_v1';
+const FIRST_VISIT_LOGGED_KEY = 'soozan_first_visit_logged_v1';
+
+let visitAttemptedThisLoad = false;
 
 export function getOrCreateSocialProducerId(): string {
   try {
@@ -1018,5 +1031,161 @@ export async function deletePayoutConfirmationAdmin(confirmationId: string): Pro
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export function getUtcDayKey(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function detectDeviceType(): VisitorDeviceType {
+  if (typeof window === 'undefined') return 'desktop';
+  const ua = navigator.userAgent || '';
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  return isMobileUa || window.innerWidth < 768 ? 'mobile' : 'desktop';
+}
+
+function detectStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const navStandalone = Boolean((window.navigator as { standalone?: boolean }).standalone);
+  return (
+    navStandalone ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches)
+  );
+}
+
+export async function recordSiteVisitOncePerSession(params: {
+  visitorUid?: string | null;
+  lang: Language;
+}): Promise<void> {
+  if (visitAttemptedThisLoad) return;
+
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(VISIT_SESSION_LOGGED_KEY) === '1') {
+      visitAttemptedThisLoad = true;
+      return;
+    }
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+
+  visitAttemptedThisLoad = true;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(VISIT_SESSION_LOGGED_KEY, '1');
+    }
+  } catch {
+    // Ignore sessionStorage write errors
+  }
+
+  let isNewVisitor = false;
+  try {
+    isNewVisitor = localStorage.getItem(FIRST_VISIT_LOGGED_KEY) !== '1';
+  } catch {
+    isNewVisitor = false;
+  }
+
+  const visitId = sanitizeDocId('vis');
+  const visitorId =
+    params.visitorUid && params.visitorUid.trim().length >= 4
+      ? params.visitorUid.trim().slice(0, 128)
+      : getOrCreateSocialProducerId();
+
+  try {
+    await setDoc(doc(db, 'siteVisits', visitId), {
+      visitorId,
+      dayKey: getUtcDayKey(),
+      lang: params.lang,
+      deviceType: detectDeviceType(),
+      isStandalone: detectStandaloneMode(),
+      isNewVisitor,
+      createdAt: serverTimestamp(),
+    });
+    try {
+      localStorage.setItem(FIRST_VISIT_LOGGED_KEY, '1');
+    } catch {
+      // Ignore localStorage quota/restriction errors
+    }
+  } catch {
+    // Never interrupt storefront experience if visitor analytics write is blocked or offline
+  }
+}
+
+function mapFirestoreSiteVisit(id: string, data: Record<string, unknown>): SiteVisitRecord {
+  const createdAtVal = data.createdAt;
+  let createdAtMs = Date.now();
+  if (createdAtVal instanceof Timestamp) {
+    createdAtMs = createdAtVal.toMillis();
+  }
+
+  const rawLang = String(data.lang ?? 'en');
+  const lang: Language = rawLang === 'fa' || rawLang === 'ps' ? rawLang : 'en';
+  const rawDevice = String(data.deviceType ?? 'desktop');
+  const deviceType: VisitorDeviceType = rawDevice === 'mobile' ? 'mobile' : 'desktop';
+
+  return {
+    id,
+    visitorId: String(data.visitorId ?? ''),
+    dayKey: String(data.dayKey ?? ''),
+    lang,
+    deviceType,
+    isStandalone: Boolean(data.isStandalone),
+    isNewVisitor: Boolean(data.isNewVisitor),
+    createdAtMs,
+  };
+}
+
+export async function fetchSiteAnalyticsAdmin(): Promise<SiteAnalyticsSummary> {
+  const todayKey = getUtcDayKey();
+  try {
+    const visitsCol = collection(db, 'siteVisits');
+    const [totalCountSnap, uniqueCountSnap, todayCountSnap, recentSnap] = await Promise.all([
+      getCountFromServer(visitsCol),
+      getCountFromServer(query(visitsCol, where('isNewVisitor', '==', true))),
+      getCountFromServer(query(visitsCol, where('dayKey', '==', todayKey))),
+      getDocs(query(visitsCol, orderBy('createdAt', 'desc'), limit(250))),
+    ]);
+
+    const sampledVisits = recentSnap.docs.map((d) =>
+      mapFirestoreSiteVisit(d.id, d.data() as Record<string, unknown>)
+    );
+
+    const todayVisitorIds = new Set<string>();
+    const langBreakdownSample: Record<Language, number> = { fa: 0, ps: 0, en: 0 };
+    let mobileVisitsSample = 0;
+    let desktopVisitsSample = 0;
+    let standaloneVisitsSample = 0;
+
+    for (const visit of sampledVisits) {
+      if (visit.dayKey === todayKey && visit.visitorId) {
+        todayVisitorIds.add(visit.visitorId);
+      }
+      langBreakdownSample[visit.lang] += 1;
+      if (visit.deviceType === 'mobile') {
+        mobileVisitsSample += 1;
+      } else {
+        desktopVisitsSample += 1;
+      }
+      if (visit.isStandalone) {
+        standaloneVisitsSample += 1;
+      }
+    }
+
+    return {
+      totalVisits: totalCountSnap.data().count,
+      totalUniqueVisitors: uniqueCountSnap.data().count,
+      todayVisits: todayCountSnap.data().count,
+      todayUniqueVisitors: todayVisitorIds.size,
+      mobileVisitsSample,
+      desktopVisitsSample,
+      standaloneVisitsSample,
+      langBreakdownSample,
+      recentVisits: sampledVisits.slice(0, 25),
+      loadedAtMs: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'siteVisits');
+  }
+}
+
 
 
