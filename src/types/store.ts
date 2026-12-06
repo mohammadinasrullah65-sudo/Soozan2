@@ -198,3 +198,30 @@ export interface PayoutConfirmationContact {
   artisanContact: string;
 }
 
+export type VisitorDeviceType = 'mobile' | 'desktop';
+
+export interface SiteVisitRecord {
+  id: string;
+  visitorId: string;
+  dayKey: string;
+  lang: Language;
+  deviceType: VisitorDeviceType;
+  isStandalone: boolean;
+  isNewVisitor: boolean;
+  createdAtMs: number;
+}
+
+export interface SiteAnalyticsSummary {
+  totalVisits: number;
+  totalUniqueVisitors: number;
+  todayVisits: number;
+  todayUniqueVisitors: number;
+  mobileVisitsSample: number;
+  desktopVisitsSample: number;
+  standaloneVisitsSample: number;
+  langBreakdownSample: Record<Language, number>;
+  recentVisits: SiteVisitRecord[];
+  loadedAtMs: number;
+}
+
+
