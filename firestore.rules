@@ -380,6 +380,35 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/payoutConfirmations/$(parentConfirmationId)).data.authorUid == data.authorUid;
     }
 
+    // SiteVisit Blueprint
+    function hasAllowedSiteVisitKeys(data) {
+      let keys = [
+        'visitorId', 'dayKey', 'lang', 'deviceType',
+        'isStandalone', 'isNewVisitor', 'createdAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidSiteVisitFields(data) {
+      return data.visitorId is string && data.visitorId.size() >= 4 && data.visitorId.size() <= 128
+        && data.dayKey is string && data.dayKey.size() == 10 && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.lang in ['en', 'fa', 'ps']
+        && data.deviceType in ['mobile', 'desktop']
+        && data.isStandalone is bool
+        && data.isNewVisitor is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteVisitCreate(data) {
+      return hasAllowedSiteVisitKeys(data)
+        && isValidSiteVisitFields(data)
+        && data.createdAt == request.time
+        && (
+          (isVerifiedUser() && data.visitorId == request.auth.uid) ||
+          isValidSocialProducerId(data.visitorId)
+        );
+    }
+
     // Products Collection
     match /products/{productId} {
       allow get: if isValidId(productId) && (
@@ -619,6 +648,15 @@ service cloud.firestore {
           && isValidPayoutConfirmationContact(incoming(), confirmationId);
         allow delete: if isAdmin() && isValidId(confirmationId);
       }
+    }
+
+    // Site Visits Analytics Collection (Admin-only reads; append-only session logging)
+    match /siteVisits/{visitId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(visitId)
+        && isValidSiteVisitCreate(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(visitId);
     }
   }
 }
