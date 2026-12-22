@@ -39,6 +39,7 @@ export interface Product {
   priceUsd: number;
   stockCount?: number;
   imageUrl: string;
+  galleryUrls?: string[];
   availability: LocalizedText;
   status?: ProductStatus;
   createdAtMs?: number;
