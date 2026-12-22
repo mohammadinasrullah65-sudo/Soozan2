@@ -13,6 +13,7 @@ import { AdminPortal } from './components/AdminPortal';
 import { BuyerOrdersModal } from './components/BuyerOrdersModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
+import { CommunityAidSection } from './components/CommunityAidSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { CustomRequestSection } from './components/CustomRequestSection';
 import { Footer } from './components/Footer';
@@ -26,6 +27,7 @@ import { PRODUCTS as DEFAULT_SHOWCASE_PRODUCTS } from './data/products';
 import { TRANSLATIONS } from './data/translations';
 import {
   ADMIN_EMAIL,
+  DEFAULT_HESABPAY_NUMBER,
   OperationType,
   auth,
   db,
@@ -180,6 +182,7 @@ export default function App() {
           setStoreSettings({
             managerWhatsapp: String(d.managerWhatsapp ?? DEFAULT_STORE_SETTINGS.managerWhatsapp),
             managerEmail: String(d.managerEmail ?? DEFAULT_STORE_SETTINGS.managerEmail),
+            hesabPayNumber: String(d.hesabPayNumber ?? DEFAULT_HESABPAY_NUMBER),
             paymentInstructionsEn: String(
               d.paymentInstructionsEn ?? DEFAULT_STORE_SETTINGS.paymentInstructionsEn
             ),
@@ -682,6 +685,8 @@ export default function App() {
                 }, 80);
               }}
             />
+
+            <CommunityAidSection copy={copy} storeSettings={storeSettings} />
 
             <AboutSection copy={copy} />
           </>
