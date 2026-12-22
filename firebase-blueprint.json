@@ -106,6 +106,16 @@
           "minLength": 5,
           "maxLength": 350000
         },
+        "galleryUrls": {
+          "type": "array",
+          "description": "Optional list of up to 4 additional compressed JPEG data URLs or HTTPS/relative image paths for the product multi-photo gallery.",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 155000
+          }
+        },
         "status": {
           "type": "string",
           "enum": ["pending", "approved", "rejected"],
@@ -222,7 +232,7 @@
         },
         "paymentMethod": {
           "type": "string",
-          "enum": ["direct_transfer", "whatsapp_deposit"]
+          "enum": ["hesabpay", "direct_transfer", "whatsapp_deposit"]
         },
         "paymentStatus": {
           "type": "string",
@@ -298,6 +308,12 @@
           "type": "string",
           "minLength": 5,
           "maxLength": 160
+        },
+        "hesabPayNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "description": "Public HesabPay phone/account number displayed for direct payments and community aid."
         },
         "paymentInstructionsEn": {
           "type": "string",

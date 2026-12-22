@@ -50,7 +50,15 @@ service cloud.firestore {
         'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
         'imageUrl', 'status', 'createdAt', 'updatedAt'
       ];
-      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(requiredKeys);
+      let allowedKeys = [
+        'producerUid', 'artisanName', 'category',
+        'nameEn', 'nameFa', 'originEn', 'originFa',
+        'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
+        'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
+        'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
+        'imageUrl', 'galleryUrls', 'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(allowedKeys);
     }
 
     function isValidProductFields(data) {
@@ -74,6 +82,14 @@ service cloud.firestore {
         && data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000
         && data.stockCount is number && data.stockCount >= 0 && data.stockCount <= 10000
         && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 350000
+        && (!('galleryUrls' in data) || (
+          data.galleryUrls is list
+          && data.galleryUrls.size() <= 4
+          && (data.galleryUrls.size() < 1 || (data.galleryUrls[0] is string && data.galleryUrls[0].size() >= 5 && data.galleryUrls[0].size() <= 155000))
+          && (data.galleryUrls.size() < 2 || (data.galleryUrls[1] is string && data.galleryUrls[1].size() >= 5 && data.galleryUrls[1].size() <= 155000))
+          && (data.galleryUrls.size() < 3 || (data.galleryUrls[2] is string && data.galleryUrls[2].size() >= 5 && data.galleryUrls[2].size() <= 155000))
+          && (data.galleryUrls.size() < 4 || (data.galleryUrls[3] is string && data.galleryUrls[3].size() >= 5 && data.galleryUrls[3].size() <= 155000))
+        ))
         && data.status in ['pending', 'approved', 'rejected']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -486,7 +502,7 @@ service cloud.firestore {
               'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
               'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
               'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
-              'imageUrl', 'status', 'updatedAt'
+              'imageUrl', 'galleryUrls', 'status', 'updatedAt'
             ])
           ) ||
           (
@@ -499,7 +515,7 @@ service cloud.firestore {
               'materialEn', 'materialFa', 'dimensionsEn', 'dimensionsFa',
               'craftNoteEn', 'craftNoteFa', 'fullStoryEn', 'fullStoryFa',
               'availabilityEn', 'availabilityFa', 'priceUsd', 'stockCount',
-              'imageUrl', 'status', 'updatedAt'
+              'imageUrl', 'galleryUrls', 'status', 'updatedAt'
             ])
           )
         );
