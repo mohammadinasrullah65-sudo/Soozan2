@@ -18,6 +18,7 @@ export interface StoreCopy {
     producers: string;
     story: string;
     contact: string;
+    aid: string;
   };
   menu: {
     buttonLabel: string;
@@ -103,11 +104,25 @@ export interface StoreCopy {
     addressPlaceholder: string;
     shippingMethodLabel: string;
     paymentMethodLabel: string;
+    paymentGuideHeading: string;
+    bestForLabel: string;
+    stepsLabel: string;
+    noteLabel: string;
+    copyNumberButton: string;
+    copiedNotice: string;
+    hesabPayAccountLabel: string;
+    allGuidesToggleShow: string;
+    allGuidesToggleHide: string;
+    allGuidesTitle: string;
     paymentOptions: Record<
       PaymentMethodId,
       {
         name: string;
+        shortName: string;
         detail: string;
+        bestFor: string;
+        steps: string[];
+        tip: string;
       }
     >;
     shippingOptions: Record<
@@ -134,7 +149,9 @@ export interface StoreCopy {
       orderNumberLabel: string;
       destinationLabel: string;
       carrierLabel: string;
+      paymentMethodLabel: string;
       managerContactLabel: string;
+      nextStepsTitle: string;
       whatsappFollowup: string;
       continueShopping: string;
     };
@@ -233,6 +250,7 @@ export interface StoreCopy {
     orderCustomerLabel: string;
     orderAddressLabel: string;
     orderItemsLabel: string;
+    paymentMethodLabel: string;
     paymentStatusLabel: string;
     shippingStatusLabel: string;
     trackingCodeLabel: string;
@@ -252,6 +270,7 @@ export interface StoreCopy {
     settingsTitle: string;
     managerWhatsappLabel: string;
     managerEmailLabel: string;
+    hesabPayNumberLabel: string;
     paymentInstructionsEnLabel: string;
     paymentInstructionsFaLabel: string;
     saveSettingsButton: string;
@@ -423,6 +442,40 @@ export interface StoreCopy {
       rejected: string;
     };
   };
+  communityAid: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    pillarsTitle: string;
+    pillars: Array<{
+      title: string;
+      detail: string;
+    }>;
+    amountTitle: string;
+    customAmountLabel: string;
+    customAmountPlaceholder: string;
+    anyAmountHint: string;
+    methodsTitle: string;
+    methodsSubtitle: string;
+    hesabPayTitle: string;
+    hesabPaySubtitle: string;
+    hesabPaySteps: string[];
+    whatsappTitle: string;
+    whatsappSubtitle: string;
+    whatsappSteps: string[];
+    whatsappButton: string;
+    transferTitle: string;
+    transferSubtitle: string;
+    transferSteps: string[];
+    transparencyTitle: string;
+    transparencyBody: string;
+    accountLabel: string;
+    copyButton: string;
+    copiedNotice: string;
+    whatsappMessagePrefix: string;
+    whatsappMessageGeneral: string;
+    optionalAmountLabel: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, StoreCopy> = {
@@ -433,6 +486,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       producers: 'Producers Portal',
       story: 'Our Story',
       contact: 'Contact',
+      aid: 'Help Families',
     },
     menu: {
       buttonLabel: 'Menu',
@@ -530,15 +584,56 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       addressLabel: 'Detailed Postal Address & Postal Code',
       addressPlaceholder: 'Street, apartment, city, state/province, postal code',
       shippingMethodLabel: 'International Shipping Method',
-      paymentMethodLabel: 'Payment Coordination Method',
+      paymentMethodLabel: 'Payment Method & Complete Guide',
+      paymentGuideHeading: 'Step-by-step instructions for selected method',
+      bestForLabel: 'Best for',
+      stepsLabel: 'How to pay',
+      noteLabel: 'Important note',
+      copyNumberButton: 'Copy number',
+      copiedNotice: 'Copied',
+      hesabPayAccountLabel: 'HesabPay Account Number',
+      allGuidesToggleShow: 'View complete guide for all 3 payment methods',
+      allGuidesToggleHide: 'Hide full payment methods guide',
+      allGuidesTitle: 'Complete Guide for Every Payment Method',
       paymentOptions: {
+        hesabpay: {
+          name: 'HesabPay Wallet (0764961324)',
+          shortName: 'HesabPay',
+          detail: 'Fast, direct transfer to the official Soozan HesabPay account',
+          bestFor: 'Buyers inside Afghanistan or anyone holding an active HesabPay mobile wallet.',
+          steps: [
+            'Place your order here first to receive your Order Reference code (e.g., SZN-12345).',
+            'Open the HesabPay app on your phone and choose Send Money / Transfer.',
+            'Enter the official Soozan HesabPay number (0764961324) and confirm the recipient name with the manager if unsure.',
+            'Send the exact order amount, save a screenshot or transaction ID, and send it with your Order Reference to WhatsApp (+93764961324) so we confirm and prepare dispatch immediately.',
+          ],
+          tip: 'Double-check every digit (0764961324) before confirming transfer. Always keep your payment screenshot until DHL tracking is issued.',
+        },
         whatsapp_deposit: {
           name: 'Direct Payment via Manager WhatsApp (+93764961324)',
-          detail: 'Receive verified invoice & payment link directly from the Soozan manager',
+          shortName: 'Manager WhatsApp',
+          detail: 'Receive verified invoice & tailored payment options directly from the Soozan manager',
+          bestFor: 'International buyers who prefer personal guidance, currency conversion help, or choosing the easiest local transfer option.',
+          steps: [
+            'Complete your shipping details and submit the order to generate your Order Reference code.',
+            'Tap the "Send Order to Manager on WhatsApp" button on the confirmation screen.',
+            'The manager replies with a verified final invoice, exchange rate if needed, and the safest payment route for your country.',
+            'Share your transfer receipt in the same WhatsApp chat to unlock packaging and insured dispatch updates.',
+          ],
+          tip: 'Only trust payment instructions sent from the official Soozan manager number (+93764961324).',
         },
         direct_transfer: {
-          name: 'International Bank Wire / Remittance',
-          detail: 'Manager provides IBAN / Hawala details upon order confirmation',
+          name: 'International Bank Wire / Remittance (Sarafi / Hawala)',
+          shortName: 'Bank Wire / Remittance',
+          detail: 'Manager provides IBAN / SWIFT or trusted Sarafi remittance details upon order confirmation',
+          bestFor: 'Larger orders (carpets, bulk sets) or international buyers in Europe, North America, Gulf countries, and Australia.',
+          steps: [
+            'Submit your order with your full postal address and WhatsApp number to reserve your pieces.',
+            'The manager sends verified bank wire (IBAN/SWIFT) or licensed remittance/Sarafi instructions matching your region.',
+            'Complete the transfer and include your Order Reference code in the payment note or ask for the transfer code (MTCN / Hawala token).',
+            'Send the bank receipt or remittance code via WhatsApp (+93764961324). Once funds clear, your order enters insured packing and dispatch.',
+          ],
+          tip: 'If paying via remittance/Sarafi, never share the payout code publicly—only send it directly to the official manager WhatsApp.',
         },
       },
       shippingOptions: {
@@ -584,7 +679,9 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         orderNumberLabel: 'Order Reference',
         destinationLabel: 'Destination',
         carrierLabel: 'Dispatch Method',
+        paymentMethodLabel: 'Payment Method',
         managerContactLabel: 'Manager WhatsApp',
+        nextStepsTitle: 'How to complete your payment',
         whatsappFollowup: 'Send Order to Manager on WhatsApp',
         continueShopping: 'Return to Storefront',
       },
@@ -705,6 +802,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       orderCustomerLabel: 'Customer',
       orderAddressLabel: 'Delivery Address',
       orderItemsLabel: 'Ordered Pieces',
+      paymentMethodLabel: 'Payment Method',
       paymentStatusLabel: 'Payment Status',
       shippingStatusLabel: 'Shipping Status',
       trackingCodeLabel: 'DHL / Air Tracking Code',
@@ -733,6 +831,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       settingsTitle: 'Store Payment & WhatsApp Settings',
       managerWhatsappLabel: 'Manager WhatsApp Number',
       managerEmailLabel: 'Manager Email',
+      hesabPayNumberLabel: 'HesabPay Account Number',
       paymentInstructionsEnLabel: 'Checkout Payment Instructions (English)',
       paymentInstructionsFaLabel: 'Checkout Payment Instructions (Persian)',
       saveSettingsButton: 'Save Settings',
@@ -943,6 +1042,65 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         rejected: 'Hidden / Needs Update',
       },
     },
+    communityAid: {
+      kicker: 'Community Aid · Help Families in Need',
+      title: 'Support Vulnerable Families & Artisans in Afghanistan',
+      subtitle:
+        'Even without buying a product, anyone who wishes to help can contribute directly toward food parcels, winter essentials, and craft tools for struggling households and widowed women artisans.',
+      pillarsTitle: 'How your kindness helps',
+      pillars: [
+        {
+          title: 'Food & Daily Essentials',
+          detail: 'Emergency flour, oil, rice, and basic groceries delivered directly to families in hardship.',
+        },
+        {
+          title: 'Supporting Widows & Women Artisans',
+          detail: 'Supplying yarn, silk threads, needles, and raw materials so vulnerable women can earn dignified income.',
+        },
+        {
+          title: 'Direct Distribution & Care',
+          detail: 'Coordinated personally by the Soozan manager with confirmation shared with donors on request.',
+        },
+      ],
+      amountTitle: 'Choose an optional contribution amount',
+      customAmountLabel: 'Or enter custom amount (USD)',
+      customAmountPlaceholder: 'e.g., 35',
+      anyAmountHint: 'Any amount—large or small—makes a real difference.',
+      methodsTitle: '3 Ways to Send Your Contribution',
+      methodsSubtitle: 'Follow the step-by-step guide below for the method that works best for you.',
+      hesabPayTitle: 'HesabPay (Direct & Instant)',
+      hesabPaySubtitle: 'Fastest option inside Afghanistan or with a HesabPay wallet',
+      hesabPaySteps: [
+        'Copy the official HesabPay number shown above.',
+        'Open HesabPay and choose Send Money / Transfer.',
+        'Enter the number and the amount you wish to donate, writing "Aid" in the note if available.',
+        'Send your transfer screenshot on WhatsApp (+93764961324) so it is dedicated specifically to family aid.',
+      ],
+      whatsappTitle: 'Direct Coordination on WhatsApp',
+      whatsappSubtitle: 'Recommended for international donors or questions before sending',
+      whatsappSteps: [
+        'Tap the WhatsApp button below with your chosen amount ready.',
+        'Tell the manager if you want your gift directed toward food, winter help, or women’s craft tools.',
+        'Receive the safest transfer method for your country and request delivery confirmation afterward.',
+      ],
+      whatsappButton: 'Coordinate Aid on WhatsApp',
+      transferTitle: 'International Remittance / Bank Wire',
+      transferSubtitle: 'For contributors abroad sending via Sarafi, Hawala, or bank transfer',
+      transferSteps: [
+        'Message the Soozan manager on WhatsApp (+93764961324) to get verified bank or Sarafi details.',
+        'Complete the transfer and keep the receipt or remittance code.',
+        'Share the receipt privately with the manager so your gift is tracked and confirmed upon distribution.',
+      ],
+      transparencyTitle: 'Transparency & Honesty Promise',
+      transparencyBody:
+        'Contributions are voluntary and separate from storefront purchases. Donors may message the manager on WhatsApp at any time to ask where their contribution is allocated and receive confirmation updates.',
+      accountLabel: 'HesabPay Number',
+      copyButton: 'Copy',
+      copiedNotice: 'Copied',
+      whatsappMessagePrefix: 'Hello Soozan Manager, I would like to contribute',
+      whatsappMessageGeneral: 'Hello Soozan Manager, I would like to contribute to help families in need.',
+      optionalAmountLabel: 'toward helping families in need through Soozan.',
+    },
   },
   fa: {
     brandName: 'سوزن',
@@ -951,6 +1109,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       producers: 'بخش تولیدکننده‌ها',
       story: 'داستان ما',
       contact: 'تماس با ما',
+      aid: 'کمک به نیازمندان',
     },
     menu: {
       buttonLabel: 'گزینه‌ها',
@@ -1048,15 +1207,56 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       addressLabel: 'آدرس دقیق پستی و کد پستی',
       addressPlaceholder: 'نام خیابان، پلاک، شهر، ایالت و کد پستی',
       shippingMethodLabel: 'روش ارسال بین‌المللی',
-      paymentMethodLabel: 'روش هماهنگی و پرداخت وجه',
+      paymentMethodLabel: 'روش پرداخت و راهنمای کامل',
+      paymentGuideHeading: 'راهنمای گام‌به‌گام روش انتخاب‌شده',
+      bestForLabel: 'مناسب برای',
+      stepsLabel: 'مراحل پرداخت',
+      noteLabel: 'نکته مهم امنیتی',
+      copyNumberButton: 'کپی شماره',
+      copiedNotice: 'کپی شد',
+      hesabPayAccountLabel: 'شماره حساب پی (HesabPay)',
+      allGuidesToggleShow: 'مشاهده راهنمای کامل هر ۳ روش پرداخت',
+      allGuidesToggleHide: 'بستن راهنمای کامل روش‌های پرداخت',
+      allGuidesTitle: 'توضیح و راهنمای کامل تمام روش‌های پرداخت',
       paymentOptions: {
+        hesabpay: {
+          name: 'پرداخت با حساب پی (۰۷۶۴۹۶۱۳۲۴)',
+          shortName: 'حساب پی (HesabPay)',
+          detail: 'انتقال سریع و مستقیم به شماره رسمی حساب پی فروشگاه سوزن',
+          bestFor: 'خریداران داخل افغانستان و همه کسانی که کیف پول فعال حساب پی دارند.',
+          steps: [
+            'ابتدا همین‌جا سفارش خود را ثبت کنید تا کد پیگیری سفارش (مثل SZN-12345) صادر شود.',
+            'برنامه حساب پی (HesabPay) را روی گوشی باز کنید و گزینه ارسال پول / انتقال وجه را بزنید.',
+            'شماره رسمی حساب پی سوزن (0764961324) را وارد کنید و در صورت نیاز نام گیرنده را با مدیر چک کنید.',
+            'مبلغ دقیق سفارش را انتقال دهید، از رسید یا کد تراکنش عکس بگیرید و همراه کد سفارش به واتساپ (+93764961324) بفرستید تا سفارش سریعاً تایید و آماده ارسال شود.',
+          ],
+          tip: 'قبل از تایید انتقال، ارقام شماره (0764961324) را دوباره بررسی کنید و رسید پرداخت را تا دریافت کد رهگیری بسته نزد خود نگه دارید.',
+        },
         whatsapp_deposit: {
           name: 'هماهنگی پرداخت مستقیم با مدیر در واتساپ (+93764961324)',
-          detail: 'دریافت صورت‌حساب تاییدشده و شماره حساب/حواله مستقیماً از مدیر سایت',
+          shortName: 'واتساپ مدیر',
+          detail: 'دریافت صورت‌حساب تاییدشده و راهنمایی انتخاب راحت‌ترین راه واریز از مدیر سایت',
+          bestFor: 'مشتریان خارج از کشور یا کسانی که می‌خواهند قبل از واریز، تبدیل ارز و بهترین روش انتقال را مستقیم با مدیر هماهنگ کنند.',
+          steps: [
+            'اطلاعات ارسال را تکمیل کنید و سفارش را ثبت نمایید تا کد پیگیری دریافت کنید.',
+            'روی دکمه «ارسال کد سفارش به مدیر در واتساپ» در صفحه تایید بزنید.',
+            'مدیر فروشگاه صورت‌حساب نهایی و مطمئن‌ترین راه پرداخت مناسب کشور شما را برایتان ارسال می‌کند.',
+            'پس از واریز، عکس رسید را در همان گفتگوی واتساپ بفرستید تا بسته‌بندی و ارسال بیمه‌شده آغاز شود.',
+          ],
+          tip: 'فقط به پیام‌ها و شماره حساب‌هایی اعتماد کنید که مستقیماً از شماره رسمی مدیر سوزن (+93764961324) ارسال می‌شوند.',
         },
         direct_transfer: {
           name: 'حواله بانکی یا صرافی بین‌المللی',
-          detail: 'ارسال مشخصات حساب بانکی یا صرافی پس از ثبت سفارش توسط مدیر',
+          shortName: 'حواله بانکی / صرافی',
+          detail: 'ارسال مشخصات حساب بانکی یا صرافی معتبر پس از ثبت سفارش توسط مدیر',
+          bestFor: 'سفارش‌های بزرگ‌تر (قالی، خرید عمده) و خریداران مقیم اروپا، آمریکا، کانادا، استرالیا و کشورهای خلیج.',
+          steps: [
+            'سفارش را همراه با آدرس دقیق و شماره واتساپ ثبت کنید تا کالا برای شما رزرو شود.',
+            'مدیر مشخصات دقیق حساب بانکی بین‌المللی (IBAN / SWIFT) یا صرافی معتبر متناسب با کشور شما را ارسال می‌کند.',
+            'حواله را انجام دهید و کد سفارش را در یادداشت انتقال بنویسید یا کد حواله صرافی را دریافت کنید.',
+            'رسید بانکی یا کد حواله را به واتساپ مدیر (+93764961324) بفرستید؛ بلافاصله پس از تایید دریافت مبلغ، سفارش بسته‌بندی و ارسال می‌شود.',
+          ],
+          tip: 'کد حواله صرافی را هرگز در جای عمومی منتشر نکنید و فقط در گفتگوی خصوصی به شماره رسمی مدیر بفرستید.',
         },
       },
       shippingOptions: {
@@ -1102,7 +1302,9 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         orderNumberLabel: 'کد پیگیری سفارش',
         destinationLabel: 'کشور مقصد',
         carrierLabel: 'روش ارسال',
+        paymentMethodLabel: 'روش پرداخت',
         managerContactLabel: 'واتساپ مدیر فروشگاه',
+        nextStepsTitle: 'راهنمای تکمیل پرداخت شما',
         whatsappFollowup: 'ارسال کد سفارش به مدیر در واتساپ',
         continueShopping: 'بازگشت به فروشگاه',
       },
@@ -1223,6 +1425,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       orderCustomerLabel: 'خریدار',
       orderAddressLabel: 'آدرس پستی مقصد',
       orderItemsLabel: 'اقلام سفارش',
+      paymentMethodLabel: 'روش پرداخت انتخاب‌شده',
       paymentStatusLabel: 'وضعیت دریافت پول',
       shippingStatusLabel: 'وضعیت ارسال بسته',
       trackingCodeLabel: 'کد رهگیری DHL / پست هوایی',
@@ -1251,6 +1454,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       settingsTitle: 'تنظیمات تماس مدیر و راهنمای دریافت پول',
       managerWhatsappLabel: 'شماره واتساپ مدیر سایت',
       managerEmailLabel: 'ایمیل مدیر سایت',
+      hesabPayNumberLabel: 'شماره حساب پی (HesabPay)',
       paymentInstructionsEnLabel: 'متن راهنمای پرداخت (انگلیسی)',
       paymentInstructionsFaLabel: 'متن راهنمای پرداخت (فارسی)',
       saveSettingsButton: 'ذخیره تنظیمات',
@@ -1461,6 +1665,65 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         rejected: 'مخفی / نیازمند اصلاح',
       },
     },
+    communityAid: {
+      kicker: 'بخش همدلی · کمک به نیازمندان',
+      title: 'دست یاری برای خانواده‌های نیازمند و زنان هنرمند افغانستان',
+      subtitle:
+        'حتی اگر قصدی برای خرید نداشته باشید، هر کس که بخواهد در کار خیر شریک شود می‌تواند مستقیم برای تهیه بسته غذایی، نیازهای ضروری و وسایل کار خانواده‌های بی‌بضاعت و زنان بی‌سرپرست کمک کند.',
+      pillarsTitle: 'کمک شما کجا مصرف می‌شود؟',
+      pillars: [
+        {
+          title: 'بسته‌های غذایی و نیازهای ضروری',
+          detail: 'تهیه آرد، روغن، برنج و مواد اولیه خوراکی برای خانواده‌هایی که در تنگدستی زندگی می‌کنند.',
+        },
+        {
+          title: 'حمایت از زنان بی‌سرپرست و هنرمند',
+          detail: 'تهیه نخ، ابریشم، سوزن و مواد اولیه تا زنان نیازمند بتوانند با دسترنج خودشان درآمد حلال داشته باشند.',
+        },
+        {
+          title: 'رساندن مستقیم و شفاف',
+          detail: 'تمامی کمک‌ها مستقیماً زیر نظر مدیر سوزن به نیازمندان می‌رسد و در صورت درخواست کمک‌کننده گزارش ارسال می‌شود.',
+        },
+      ],
+      amountTitle: 'انتخاب مبلغ اختیاری کمک',
+      customAmountLabel: 'یا مبلغ دلخواه خود را بنویسید (دلار)',
+      customAmountPlaceholder: 'مثلاً ۲۵',
+      anyAmountHint: 'هر مبلغی، حتی کم، می‌تواند لبخندی بر لب یک خانواده بیاورد.',
+      methodsTitle: '۳ راه مطمئن برای ارسال کمک',
+      methodsSubtitle: 'برای هر روش، مراحل کامل و ساده در پایین نوشته شده است.',
+      hesabPayTitle: 'حساب پی (فوری و مستقیم)',
+      hesabPaySubtitle: 'آسان‌ترین راه برای هموطنان داخل افغانستان و کاربران حساب پی',
+      hesabPaySteps: [
+        'شماره رسمی حساب پی را با زدن دکمه کپی بردارید.',
+        'برنامه حساب پی (HesabPay) را باز کنید و گزینه ارسال پول را بزنید.',
+        'شماره و مبلغ دلخواه خود را وارد کنید و در صورت امکان عبارت «کمک» را در یادداشت بنویسید.',
+        'عکس رسید را به واتساپ (+93764961324) بفرستید تا دقیقاً برای بخش کمک به نیازمندان ثبت شود.',
+      ],
+      whatsappTitle: 'هماهنگی مستقیم در واتساپ',
+      whatsappSubtitle: 'بهترین گزینه برای خیرین خارج از کشور یا پرسیدن سوال قبل از واریز',
+      whatsappSteps: [
+        'دکمه واتساپ زیر را بزنید تا پیام آماده ارسال شود.',
+        'اگر نیت خاصی دارید (بسته غذایی، کمک زمستانی یا وسایل کار زنان) برای مدیر بنویسید.',
+        'مدیر راحت‌ترین راه انتقال وجه برای کشور شما را می‌فرستد و پس از تحویل اطلاع می‌دهد.',
+      ],
+      whatsappButton: 'هماهنگی کمک در واتساپ',
+      transferTitle: 'حواله بانکی یا صرافی بین‌المللی',
+      transferSubtitle: 'مناسب برای هموطنان و خیرین مقیم خارج از کشور',
+      transferSteps: [
+        'در واتساپ (+93764961324) پیام بدهید تا مشخصات حساب بانکی یا صرافی معتبر دریافت کنید.',
+        'حواله را ارسال کنید و رسید یا کد حواله را نگه دارید.',
+        'عکس رسید را فقط برای مدیر بفرستید تا زمان دریافت و تحویل به نیازمند اطلاع‌رسانی شود.',
+      ],
+      transparencyTitle: 'تعهد امانت‌داری و شفافیت',
+      transparencyBody:
+        'کمک به این بخش کاملاً اختیاری و جدا از خرید محصولات فروشگاه است. هر کمک‌کننده در هر زمان می‌تواند از طریق واتساپ از وضعیت رساندن کمک خود جویا شود.',
+      accountLabel: 'شماره حساب پی',
+      copyButton: 'کپی',
+      copiedNotice: 'کپی شد',
+      whatsappMessagePrefix: 'سلام مدیر سوزن، می‌خواهم مبلغ',
+      whatsappMessageGeneral: 'سلام مدیر سوزن، می‌خواهم در بخش کمک به نیازمندان سهیم شوم.',
+      optionalAmountLabel: 'را برای کمک به خانواده‌های نیازمند از طریق سوزن اهدا کنم.',
+    },
   },
   ps: {
     brandName: 'سوزن',
@@ -1469,6 +1732,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       producers: 'د تولیدوونکو برخه',
       story: 'زموږ کیسه',
       contact: 'اړیکه',
+      aid: 'اړمنو سره مرسته',
     },
     menu: {
       buttonLabel: 'غوراوي',
@@ -1566,15 +1830,56 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       addressLabel: 'بشپړ پته او پوستي کوډ',
       addressPlaceholder: 'کوڅه، د کور شمېره، ښار، ولایت او پوستي کوډ',
       shippingMethodLabel: 'د نړیوال لېږد طریقه',
-      paymentMethodLabel: 'د پیسو تادیې طریقه',
+      paymentMethodLabel: 'د پیسو تادیې طریقه او بشپړ لارښود',
+      paymentGuideHeading: 'د ټاکل شوې طریقې گام په گام لارښود',
+      bestForLabel: 'غوره ده لپاره',
+      stepsLabel: 'د تادیې پړاوونه',
+      noteLabel: 'مهمه یادونه',
+      copyNumberButton: 'شمېره کاپي کړئ',
+      copiedNotice: 'کاپي شوه',
+      hesabPayAccountLabel: 'د حساب پی (HesabPay) شمېره',
+      allGuidesToggleShow: 'د ټولو ۳ تادیې طریقو بشپړ لارښود وګورئ',
+      allGuidesToggleHide: 'د تادیې لارښود پټ کړئ',
+      allGuidesTitle: 'د تادیې د هرې طریقې بشپړ وضاحت او لارښود',
       paymentOptions: {
+        hesabpay: {
+          name: 'له حساب پی سره تادیه (۰۷۶۴۹۶۱۳۲۴)',
+          shortName: 'حساب پی (HesabPay)',
+          detail: 'د سوزن پلورنځي رسمي حساب پی شمېرې ته چټکه او مستقیمه تادیه',
+          bestFor: 'په افغانستان کې دننه پېرودونکو او د حساب پی کاروونکو لپاره.',
+          steps: [
+            'لومړی خپل سفارش دلته ثبت کړئ ترڅو د سفارش کوډ (لکه SZN-12345) ترلاسه کړئ.',
+            'په موبایل کې حساب پی (HesabPay) خلاص کړئ او د پیسو لېږد غوراوی وټاکئ.',
+            'د سوزن رسمي شمېره (0764961324) ولیکئ او که اړتیا وي له مدیر سره یې نوم تایید کړئ.',
+            'ټاکل شوې اندازه پیسې ولېږئ، د رسید عکس واخلئ او له سفارش کوډ سره یې واټساپ (+93764961324) ته ولېږئ.',
+          ],
+          tip: 'د لېږلو مخکې شمېره (0764961324) بیا وګورئ او رسید تر تعقیب کوډ پورې وساتئ.',
+        },
         whatsapp_deposit: {
           name: 'له مدیر سره په واټساپ کې مستقیمه همغږي (+93764961324)',
-          detail: 'تایید شوی بل او د تادیې لارښوونې نېغ په نېغه له مدیر څخه ترلاسه کړئ',
+          shortName: 'د مدیر واټساپ',
+          detail: 'تایید شوی بل او د تادیې اسانه لارښوونې نېغ په نېغه له مدیر څخه ترلاسه کړئ',
+          bestFor: 'هغه نړیوال پېرودونکي چې غواړي د پیسو لېږلو مخکې له مدیر څخه مستقیم لارښود واخلي.',
+          steps: [
+            'د لېږد معلومات بشپړ کړئ او سفارش ثبت کړئ ترڅو کوډ ترلاسه کړئ.',
+            'په تایید پاڼه کې د واټساپ تڼۍ ووهئ.',
+            'مدیر درته وروستی بل او ستاسو هېواد ته تر ټولو اسانه د تادیې طریقه درلېږي.',
+            'تر تادیې وروسته رسید په همدې واټساپ کې ولېږئ ترڅو بسته بندي پیل شي.',
+          ],
+          tip: 'یوازې د سوزن مدیر رسمي شمېرې (+93764961324) ته باور وکړئ.',
         },
         direct_transfer: {
           name: 'نړیوال بانکي حواله یا صرافي',
+          shortName: 'بانکي حواله / صرافي',
           detail: 'د سفارش تر ثبت وروسته مدیر درته د بانک یا صرافۍ معلومات درکوي',
+          bestFor: 'د لویو سفارشونو (قالین، عمده پیرود) او بهر میشتو پېرودونکو لپاره.',
+          steps: [
+            'خپل سفارش له بشپړ پتې او واټساپ شمېرې سره ثبت کړئ.',
+            'مدیر درته ستاسو د هېواد مطابق بانکي معلومات (IBAN/SWIFT) یا معتبره صرافي درلېږي.',
+            'حواله وکړئ او د سفارش کوډ یا د حوالې کوډ له ځان سره وساتئ.',
+            'رسید په واټساپ (+93764961324) کې مدیر ته ولېږئ؛ تر تایید وروسته بسته لېږل کېږي.',
+          ],
+          tip: 'د صرافۍ پټ کوډ هېڅکله په عام ځای کې مه خپروئ؛ یوازې مدیر ته یې ولېږئ.',
         },
       },
       shippingOptions: {
@@ -1620,7 +1925,9 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         orderNumberLabel: 'د سفارش کوډ',
         destinationLabel: 'د لېږد هېواد',
         carrierLabel: 'د لېږد طریقه',
+        paymentMethodLabel: 'د تادیې طریقه',
         managerContactLabel: 'د مدیر واټساپ',
+        nextStepsTitle: 'د تادیې بشپړولو لارښود',
         whatsappFollowup: 'مدیر ته په واټساپ کې د سفارش کوډ ولېږئ',
         continueShopping: 'بېرته پلورنځي ته',
       },
@@ -1741,6 +2048,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       orderCustomerLabel: 'پېرودونکی',
       orderAddressLabel: 'د لېږد پته',
       orderItemsLabel: 'سفارش شوي توکي',
+      paymentMethodLabel: 'د تادیې طریقه',
       paymentStatusLabel: 'د پیسو حالت',
       shippingStatusLabel: 'د لېږد حالت',
       trackingCodeLabel: 'د DHL / هوايي تعقیب کوډ',
@@ -1769,6 +2077,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       settingsTitle: 'د مدیر اړیکې او د پیسو لارښوونې',
       managerWhatsappLabel: 'د مدیر واټساپ شمېره',
       managerEmailLabel: 'د مدیر ایمیل',
+      hesabPayNumberLabel: 'د حساب پی (HesabPay) شمېره',
       paymentInstructionsEnLabel: 'د تادیې لارښود (انګلیسي)',
       paymentInstructionsFaLabel: 'د تادیې لارښود (فارسی / پښتو)',
       saveSettingsButton: 'تنظیمات خوندي کول',
@@ -1977,6 +2286,65 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         approved: 'پېرودونکو ته خپور شوی',
         rejected: 'پټ / سمون ته اړتیا لري',
       },
+    },
+    communityAid: {
+      kicker: 'د مرستې برخه · له اړمنو سره مرسته',
+      title: 'د افغانستان له اړمنو کورنیو او ښځینه صنعتګرانو سره مرسته وکړئ',
+      subtitle:
+        'که څه هم تاسو کوم محصول نه اخلئ، هر څوک چې غواړي په خیر کار کې برخه واخلي، کولی شي نېغ په نېغه د اړمنو کورنیو لپاره د خوراکي توکو، اړتیاوو او د کار وسایلو په برخه کې مرسته وکړي.',
+      pillarsTitle: 'ستاسو مرسته چیرته لګول کېږي؟',
+      pillars: [
+        {
+          title: 'خوراکي توکي او اړین وسایل',
+          detail: 'اوړه، غوړي، وریجې او اساسي خوراکي توکي نېغ په نېغه بې‌وزلو کورنیو ته رسېږي.',
+        },
+        {
+          title: 'له کونډو او ښځینه صنعتګرانو ملاتړ',
+          detail: 'د تار، ورېښمو او ستنو برابرول ترڅو اړمنې مېرمنې حلال عاید ترلاسه کړي.',
+        },
+        {
+          title: 'مستقیم او شفاف وېش',
+          detail: 'مرستې د سوزن مدیر تر څارنې لاندې مستقیم اړمنو ته رسېږي او په غوښتنه یې راپور ورکول کېږي.',
+        },
+      ],
+      amountTitle: 'د مرستې اختیاري اندازه وټاکئ',
+      customAmountLabel: 'یا خپله اندازه ولیکئ (ډالر)',
+      customAmountPlaceholder: 'لکه ۲۵',
+      anyAmountHint: 'هره اندازه مرسته، که لږه وي یا ډېره، یوې کورنۍ ته لویه هیلې ورکوي.',
+      methodsTitle: 'د مرستې لېږلو ۳ خوندي لارې',
+      methodsSubtitle: 'د هرې طریقې ساده او بشپړ لارښود لاندې لیکل شوی دی.',
+      hesabPayTitle: 'حساب پی (چټک او مستقیم)',
+      hesabPaySubtitle: 'په افغانستان کې دننه او د حساب پی کاروونکو لپاره تر ټولو اسانه لاره',
+      hesabPaySteps: [
+        'د کاپي تڼۍ په وهلو د حساب پی رسمي شمېره کاپي کړئ.',
+        'حساب پی (HesabPay) خلاص کړئ او د پیسو لېږد غوراوی وټاکئ.',
+        'شمېره او خپله اندازه پیسې ولیکئ او که کېږي په یادښت کې «مرسته» ولیکئ.',
+        'د رسید عکس واټساپ (+93764961324) ته ولېږئ ترڅو یوازې د اړمنو لپاره ځانګړې شي.',
+      ],
+      whatsappTitle: 'په واټساپ کې مستقیمه همغږي',
+      whatsappSubtitle: 'د بهر مېشتو مرستندویانو یا د پوښتنې لپاره غوره لاره',
+      whatsappSteps: [
+        'لاندې د واټساپ تڼۍ ووهئ ترڅو چمتو پیغام ولېږل شي.',
+        'که کومه ځانګړې موخه لرئ (خوراکي توکي، ژمنۍ مرسته یا د کار وسایل) مدیر ته یې ولیکئ.',
+        'مدیر به ستاسو هېواد ته اسانه لاره درولېږي او تر وېش وروسته به خبر درکړي.',
+      ],
+      whatsappButton: 'په واټساپ کې مرسته همغږي کړئ',
+      transferTitle: 'بانکي حواله یا نړیواله صرافي',
+      transferSubtitle: 'له هېواد څخه بهر د مرستندویانو لپاره',
+      transferSteps: [
+        'په واټساپ (+93764961324) پیغام ولېږئ ترڅو د بانک یا معتبرې صرافۍ معلومات ترلاسه کړئ.',
+        'حواله ولېږئ او د رسید یا حوالې کوډ له ځان سره وساتئ.',
+        'رسید یوازې مدیر ته واستوئ ترڅو د ترلاسه کولو او وېش خبر درکړل شي.',
+      ],
+      transparencyTitle: 'د امانتدارۍ او شفافیت ژمنه',
+      transparencyBody:
+        'دا مرستې په بشپړ ډول اختیاري او له پلورنځي څخه جلا دي. هر مرستندوی هر وخت د واټساپ له لارې د خپلې مرستې د لګښت معلومات ترلاسه کولی شي.',
+      accountLabel: 'د حساب پی شمېره',
+      copyButton: 'کاپي',
+      copiedNotice: 'کاپي شوه',
+      whatsappMessagePrefix: 'سلام د سوزن مدیره، غواړم د',
+      whatsappMessageGeneral: 'سلام د سوزن مدیره، غواړم له اړمنو کورنیو سره مرسته وکړم.',
+      optionalAmountLabel: 'مرسته د اړمنو کورنیو لپاره د سوزن له لارې ولېږم.',
     },
   },
 };
