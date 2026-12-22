@@ -28,7 +28,6 @@ import {
   ShippingMethodId,
   StoreSettings,
 } from '../types/store';
-import { FREE_SHIPPING_THRESHOLD_USD } from './CartDrawer';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -88,13 +87,8 @@ export function CheckoutModal({
 
   if (!isOpen) return null;
 
-  const isFreeShipping = subtotalUsd >= FREE_SHIPPING_THRESHOLD_USD;
-  const selectedShippingOption = copy.checkout.shippingOptions[formData.shippingMethod];
-  const shippingUsd =
-    formData.shippingMethod === 'dhl_express' && isFreeShipping
-      ? 0
-      : selectedShippingOption.feeUsd;
-  const totalUsd = subtotalUsd + shippingUsd;
+  const shippingUsd = 0;
+  const totalUsd = subtotalUsd;
 
   const BackIcon = isRtlLanguage(lang) ? ArrowRight : ArrowLeft;
   const managerDigits = storeSettings.managerWhatsapp.replace(/[^0-9]/g, '');
@@ -301,9 +295,9 @@ export function CheckoutModal({
                   <div className="flex justify-between text-[#57534E]">
                     <span>{copy.checkout.shippingLabel}</span>
                     <span className="tabular-nums">
-                      {confirmation.shippingUsd === 0
-                        ? copy.checkout.freeLabel
-                        : `$${confirmation.shippingUsd} ${copy.catalog.usdSuffix}`}
+                      {confirmation.shippingUsd > 0
+                        ? `$${confirmation.shippingUsd} ${copy.catalog.usdSuffix}`
+                        : copy.checkout.shippingQuotedLabel}
                     </span>
                   </div>
                   <div className="mt-2 flex justify-between text-base font-semibold text-[#102A54]">
@@ -743,10 +737,7 @@ export function CheckoutModal({
                       {(['dhl_express', 'air_freight'] as ShippingMethodId[]).map((methodId) => {
                         const opt = copy.checkout.shippingOptions[methodId];
                         const active = formData.shippingMethod === methodId;
-                        const displayedFee =
-                          methodId === 'dhl_express' && isFreeShipping
-                            ? copy.checkout.freeLabel
-                            : `$${opt.feeUsd} ${copy.catalog.usdSuffix}`;
+                        const displayedFee = copy.checkout.shippingQuotedLabel;
 
                         return (
                           <label
@@ -835,12 +826,10 @@ export function CheckoutModal({
                     ${subtotalUsd.toLocaleString('en-US')} {copy.catalog.usdSuffix}
                   </dd>
                 </div>
-                <div className="flex justify-between text-[#57534E]">
+                <div className="flex justify-between gap-3 text-[#57534E]">
                   <dt>{copy.checkout.shippingLabel}</dt>
-                  <dd className="font-medium text-[#171717] tabular-nums">
-                    {shippingUsd === 0
-                      ? copy.checkout.freeLabel
-                      : `$${shippingUsd} ${copy.catalog.usdSuffix}`}
+                  <dd className="text-end text-xs font-semibold text-[#102A54]">
+                    {copy.checkout.shippingQuotedLabel}
                   </dd>
                 </div>
                 <div className="flex justify-between border-t border-[#E6DFD2] pt-3 text-base font-semibold text-[#102A54]">
@@ -849,6 +838,9 @@ export function CheckoutModal({
                     ${totalUsd.toLocaleString('en-US')} {copy.catalog.usdSuffix}
                   </dd>
                 </div>
+                <p className="border-t border-[#E6DFD2] pt-3 text-[11px] leading-relaxed text-[#57534E]">
+                  {copy.checkout.shippingQuotedNote}
+                </p>
               </dl>
             </aside>
           </div>

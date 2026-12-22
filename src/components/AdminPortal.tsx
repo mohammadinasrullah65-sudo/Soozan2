@@ -107,6 +107,7 @@ export function AdminPortal({
       {
         paymentStatus: PaymentStatus;
         shippingStatus: ShippingStatus;
+        shippingUsd: string;
         trackingCode: string;
         adminNotes: string;
       }
@@ -174,13 +175,23 @@ export function AdminPortal({
     orderEdits[order.id] ?? {
       paymentStatus: order.paymentStatus,
       shippingStatus: order.shippingStatus,
+      shippingUsd: String(order.shippingUsd ?? 0),
       trackingCode: order.trackingCode,
       adminNotes: order.adminNotes,
     };
 
   const handleSaveOrder = async (order: OrderRecord) => {
     const draft = getOrderDraft(order);
-    await updateOrderAdmin(order.id, draft);
+    const parsedShipping = Math.max(0, Math.min(10000, Number(draft.shippingUsd) || 0));
+    const recalculatedTotal = Number((order.subtotalUsd + parsedShipping).toFixed(2));
+    await updateOrderAdmin(order.id, {
+      paymentStatus: draft.paymentStatus,
+      shippingStatus: draft.shippingStatus,
+      shippingUsd: parsedShipping,
+      totalUsd: recalculatedTotal,
+      trackingCode: draft.trackingCode,
+      adminNotes: draft.adminNotes,
+    });
     showNotice(`order_${order.id}`);
   };
 
@@ -367,13 +378,25 @@ export function AdminPortal({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-lg font-semibold text-[#102A54] tabular-nums">
-                          ${order.totalUsd.toLocaleString('en-US')} {copy.catalog.usdSuffix}
-                        </span>
+                        <div className="text-end">
+                          <span className="block text-lg font-semibold text-[#102A54] tabular-nums">
+                            ${(order.subtotalUsd + (Math.max(0, Number(draft.shippingUsd) || 0))).toLocaleString('en-US')}{' '}
+                            {copy.catalog.usdSuffix}
+                          </span>
+                          <span className="block text-[11px] text-[#57534E] tabular-nums">
+                            {copy.checkout.subtotalLabel}: ${order.subtotalUsd.toLocaleString('en-US')} ·{' '}
+                            {copy.checkout.shippingLabel}:{' '}
+                            {Number(draft.shippingUsd) > 0
+                              ? `$${Number(draft.shippingUsd).toLocaleString('en-US')}`
+                              : copy.checkout.shippingQuotedLabel}
+                          </span>
+                        </div>
                         {buyerDigits && (
                           <a
                             href={`https://wa.me/${buyerDigits}?text=${encodeURIComponent(
-                              `Hello ${order.fullName}, regarding your Soozan order ${order.orderNumber}.`
+                              Number(draft.shippingUsd) > 0
+                                ? `Hello ${order.fullName}, regarding your Soozan order ${order.orderNumber}. Products: $${order.subtotalUsd} USD, Shipping: $${Number(draft.shippingUsd)} USD, Total: $${order.subtotalUsd + Number(draft.shippingUsd)} USD.`
+                                : `Hello ${order.fullName}, regarding your Soozan order ${order.orderNumber}.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -401,7 +424,7 @@ export function AdminPortal({
                     </ul>
 
                     {/* Payment & Shipping Controls */}
-                    <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-5">
                       <div>
                         <label className="block text-xs font-medium text-[#102A54]">
                           {copy.adminPortal.paymentStatusLabel}
@@ -454,6 +477,28 @@ export function AdminPortal({
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-[#102A54]">
+                          {copy.adminPortal.shippingCostLabel}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="10000"
+                          step="1"
+                          dir="ltr"
+                          value={draft.shippingUsd}
+                          onChange={(e) =>
+                            setOrderEdits((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, shippingUsd: e.target.value },
+                            }))
+                          }
+                          placeholder={copy.adminPortal.shippingCostHint}
+                          className="mt-1.5 w-full border border-[#E6DFD2] bg-white px-3 py-2 text-xs tabular-nums"
+                        />
                       </div>
 
                       <div>

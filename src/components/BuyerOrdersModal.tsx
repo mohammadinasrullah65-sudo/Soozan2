@@ -70,13 +70,21 @@ export function BuyerOrdersModal({
                   </p>
                 </div>
 
-                <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   <p className="text-[#57534E]">
                     <span className="font-semibold text-[#102A54]">
                       {copy.checkout.confirmation.paymentMethodLabel}:{' '}
                     </span>
                     {copy.checkout.paymentOptions[order.paymentMethod]?.shortName ??
                       order.paymentMethod}
+                  </p>
+                  <p className="text-[#57534E]">
+                    <span className="font-semibold text-[#102A54]">
+                      {copy.checkout.shippingLabel}:{' '}
+                    </span>
+                    {order.shippingUsd > 0
+                      ? `$${order.shippingUsd.toLocaleString('en-US')} ${copy.catalog.usdSuffix}`
+                      : copy.checkout.shippingQuotedLabel}
                   </p>
                   <p className="text-[#57534E]">
                     <span className="font-semibold text-[#102A54]">
