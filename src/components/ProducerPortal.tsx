@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
 import { signInWithGoogle } from '../lib/firebase';
@@ -25,6 +26,8 @@ import {
   loadGuestOfferRequestIds,
   loadGuestPayoutConfirmations,
   loadGuestSubmissions,
+  MAX_GALLERY_IMAGE_CHARS,
+  MAX_GALLERY_PHOTOS,
   sanitizeDocId,
   saveGuestOfferRequestId,
   saveGuestPayoutConfirmation,
@@ -86,6 +89,7 @@ export function ProducerPortal({
   myPayoutConfirmations,
 }: ProducerPortalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const [guestSubmissions, setGuestSubmissions] = useState<Product[]>(() =>
     loadGuestSubmissions()
   );
@@ -141,6 +145,7 @@ export function ProducerPortal({
   const [fullStoryFa, setFullStoryFa] = useState('');
   const [fullStoryEn, setFullStoryEn] = useState('');
   const [imageUrl, setImageUrl] = useState(SAMPLE_PRESET_IMAGES.carpets);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -186,8 +191,12 @@ export function ProducerPortal({
     setFullStoryFa('');
     setFullStoryEn('');
     setImageUrl(SAMPLE_PRESET_IMAGES[category]);
+    setGalleryUrls([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+    if (galleryInputRef.current) {
+      galleryInputRef.current.value = '';
     }
   };
 
@@ -223,6 +232,62 @@ export function ProducerPortal({
     }
   };
 
+  const handleGalleryUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    if (selectedFiles.length === 0) return;
+
+    const remainingSlots = MAX_GALLERY_PHOTOS - galleryUrls.length;
+    if (remainingSlots <= 0) {
+      setErrorMsg(copy.producerPortal.galleryLimitNotice);
+      if (galleryInputRef.current) galleryInputRef.current.value = '';
+      return;
+    }
+
+    const toProcess = selectedFiles.slice(0, remainingSlots);
+    const added: string[] = [];
+    let skippedOversize = false;
+
+    setErrorMsg('');
+    try {
+      for (const file of toProcess) {
+        const candidates: Array<[number, number]> = [
+          [720, 0.68],
+          [600, 0.56],
+          [480, 0.45],
+        ];
+        let accepted = '';
+        for (const [dim, q] of candidates) {
+          const compressed = await compressImageFile(file, dim, q);
+          if (compressed.length <= MAX_GALLERY_IMAGE_CHARS) {
+            accepted = compressed;
+            break;
+          }
+        }
+        if (accepted) {
+          added.push(accepted);
+        } else {
+          skippedOversize = true;
+        }
+      }
+      if (added.length > 0) {
+        setGalleryUrls((prev) => [...prev, ...added].slice(0, MAX_GALLERY_PHOTOS));
+      }
+      if (skippedOversize) {
+        setErrorMsg(copy.producerPortal.gallerySizeError);
+      }
+    } catch {
+      setErrorMsg(copy.producerPortal.gallerySizeError);
+    } finally {
+      if (galleryInputRef.current) {
+        galleryInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveGalleryPhoto = (indexToRemove: number) => {
+    setGalleryUrls((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
   const handleEditStart = async (product: Product) => {
     setEditingId(product.id);
     setCategory(product.category);
@@ -242,6 +307,7 @@ export function ProducerPortal({
     setFullStoryFa(product.fullStory.fa);
     setFullStoryEn(product.fullStory.en);
     setImageUrl(product.imageUrl);
+    setGalleryUrls(product.galleryUrls ?? []);
     setSuccessMsg('');
     setErrorMsg('');
 
@@ -348,6 +414,7 @@ export function ProducerPortal({
           priceUsd: finalPrice,
           stockCount: Math.max(0, Number(stockCount) || 1),
           imageUrl: finalImage,
+          galleryUrls,
           status: isAdmin ? 'approved' : 'pending',
         });
         resetForm(false);
@@ -378,6 +445,7 @@ export function ProducerPortal({
           priceUsd: finalPrice,
           stockCount: Math.max(0, Number(stockCount) || 1),
           imageUrl: finalImage,
+          galleryUrls,
           status: nextStatus,
         });
 
@@ -400,6 +468,7 @@ export function ProducerPortal({
             priceUsd: finalPrice,
             stockCount: Math.max(0, Number(stockCount) || 1),
             imageUrl: finalImage,
+            ...(galleryUrls.length > 0 ? { galleryUrls } : {}),
             status: 'pending',
             createdAtMs: Date.now(),
           });
@@ -1188,6 +1257,61 @@ export function ProducerPortal({
                       />
                     </div>
                   </div>
+                </div>
+
+                {/* Additional Multi-Photo Gallery */}
+                <div className="mt-4 border-t border-[#E6DFD2] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-[#102A54]">
+                      {copy.producerPortal.galleryLabel}
+                    </label>
+                    <span className="text-[11px] font-medium text-[#57534E] tabular-nums">
+                      {galleryUrls.length} / {MAX_GALLERY_PHOTOS}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#57534E]">
+                    {copy.producerPortal.galleryHint}
+                  </p>
+
+                  {galleryUrls.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2.5">
+                      {galleryUrls.map((url, idx) => (
+                        <div
+                          key={`${idx}-${url.slice(-12)}`}
+                          className="relative h-16 w-16 overflow-hidden rounded-xl border border-[#E6DFD2] bg-white"
+                        >
+                          <img
+                            src={url}
+                            alt={`${copy.modal.photoThumbnailLabel} ${idx + 2}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveGalleryPhoto(idx)}
+                            aria-label={copy.producerPortal.removePhotoLabel}
+                            className="absolute top-1 end-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#991B1B]"
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {galleryUrls.length < MAX_GALLERY_PHOTOS && (
+                    <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#102A54]/30 bg-white px-3.5 py-2 text-xs font-medium text-[#102A54] transition-colors hover:border-[#102A54] hover:bg-[#F4EFE6]">
+                      <ImagePlus className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                      <span>{copy.producerPortal.addGalleryPhotoButton}</span>
+                      <input
+                        ref={galleryInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleGalleryUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
                 </div>
               </div>
 

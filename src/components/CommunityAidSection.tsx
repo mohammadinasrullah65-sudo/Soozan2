@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { AntiScamNotice } from './AntiScamNotice';
 import { DEFAULT_HESABPAY_NUMBER } from '../lib/firebase';
 import { StoreSettings } from '../types/store';
 
@@ -97,8 +98,15 @@ export function CommunityAidSection({ copy, storeSettings }: CommunityAidSection
           ))}
         </div>
 
+        {/* Clear Anti-Scam Notice before HesabPay & WhatsApp boxes */}
+        <AntiScamNotice
+          copy={copy}
+          storeSettings={storeSettings}
+          className="mt-8"
+        />
+
         {/* Optional Contribution Selector + Official HesabPay Box */}
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-6 sm:p-8 lg:col-span-7">
             <h3 className="font-display text-2xl font-semibold text-[#102A54]">
               {copy.communityAid.amountTitle}

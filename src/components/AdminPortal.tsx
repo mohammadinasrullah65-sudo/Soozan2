@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Check,
@@ -7,6 +7,7 @@ import {
   Eye,
   Globe,
   HandHeart,
+  ImagePlus,
   MessageCircle,
   Monitor,
   PackageCheck,
@@ -25,6 +26,7 @@ import { DEFAULT_HESABPAY_NUMBER } from '../lib/firebase';
 import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
   assignCustomRequestAdmin,
+  compressImageFile,
   createProductWithContact,
   deleteCustomRequestAdmin,
   deleteOrderAdmin,
@@ -36,6 +38,8 @@ import {
   getPayoutConfirmationContact,
   getPrivateProducerContact,
   listCustomOffersAdmin,
+  MAX_GALLERY_IMAGE_CHARS,
+  MAX_GALLERY_PHOTOS,
   sanitizeDocId,
   saveStoreSettingsAdmin,
   seedInitialShowcaseProducts,
@@ -131,6 +135,8 @@ export function AdminPortal({
   const [newImageUrl, setNewImageUrl] = useState(
     '/src/assets/images/product_carpet_khalmohammadi_1796371361390.jpg'
   );
+  const [newGalleryUrls, setNewGalleryUrls] = useState<string[]>([]);
+  const adminGalleryInputRef = useRef<HTMLInputElement | null>(null);
 
   // Settings form
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(storeSettings);
@@ -244,13 +250,45 @@ export function AdminPortal({
       priceUsd: Math.max(1, Number(newPrice) || 100),
       stockCount: 3,
       imageUrl: newImageUrl.trim(),
+      galleryUrls: newGalleryUrls,
       status: 'approved',
     });
     setNewNameFa('');
     setNewNameEn('');
     setNewStory('');
+    setNewGalleryUrls([]);
+    if (adminGalleryInputRef.current) adminGalleryInputRef.current.value = '';
     setShowAddForm(false);
     showNotice('added_product');
+  };
+
+  const handleAdminGalleryUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
+    const remaining = MAX_GALLERY_PHOTOS - newGalleryUrls.length;
+    if (remaining <= 0) {
+      if (adminGalleryInputRef.current) adminGalleryInputRef.current.value = '';
+      return;
+    }
+    const added: string[] = [];
+    for (const file of files.slice(0, remaining)) {
+      const candidates: Array<[number, number]> = [
+        [720, 0.68],
+        [600, 0.56],
+        [480, 0.45],
+      ];
+      for (const [dim, q] of candidates) {
+        const compressed = await compressImageFile(file, dim, q);
+        if (compressed.length <= MAX_GALLERY_IMAGE_CHARS) {
+          added.push(compressed);
+          break;
+        }
+      }
+    }
+    if (added.length > 0) {
+      setNewGalleryUrls((prev) => [...prev, ...added].slice(0, MAX_GALLERY_PHOTOS));
+    }
+    if (adminGalleryInputRef.current) adminGalleryInputRef.current.value = '';
   };
 
   const handleSaveSettings = async (e: FormEvent) => {
@@ -691,6 +729,53 @@ export function AdminPortal({
                   placeholder={copy.producerPortal.fullStoryFaLabel}
                   className="w-full border border-[#E6DFD2] px-3 py-2 text-sm"
                 />
+
+                <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#102A54]">
+                      {copy.producerPortal.galleryLabel}
+                    </span>
+                    <span className="text-[11px] text-[#57534E] tabular-nums">
+                      {newGalleryUrls.length} / {MAX_GALLERY_PHOTOS}
+                    </span>
+                  </div>
+                  {newGalleryUrls.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {newGalleryUrls.map((url, idx) => (
+                        <div
+                          key={`${idx}-${url.slice(-10)}`}
+                          className="relative h-14 w-14 overflow-hidden rounded-lg border border-[#E6DFD2] bg-white"
+                        >
+                          <img src={url} alt="" className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewGalleryUrls((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            aria-label={copy.producerPortal.removePhotoLabel}
+                            className="absolute top-0.5 end-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-white"
+                          >
+                            <X className="h-2.5 w-2.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {newGalleryUrls.length < MAX_GALLERY_PHOTOS && (
+                    <label className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 border border-[#102A54]/40 bg-white px-3 py-1.5 text-xs font-medium text-[#102A54] hover:border-[#102A54]">
+                      <ImagePlus className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                      <span>{copy.producerPortal.addGalleryPhotoButton}</span>
+                      <input
+                        ref={adminGalleryInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => void handleAdminGalleryUpload(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
 
                 <div className="flex gap-3">
                   <button

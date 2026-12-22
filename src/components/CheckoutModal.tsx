@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { AntiScamNotice } from './AntiScamNotice';
 import { DEFAULT_HESABPAY_NUMBER, signInWithGoogle } from '../lib/firebase';
 import { createOrderRecord } from '../lib/firestoreStore';
 import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
@@ -379,6 +380,12 @@ export function CheckoutModal({
                 );
               })()}
 
+              <AntiScamNotice
+                copy={copy}
+                storeSettings={storeSettings}
+                className="mt-5"
+              />
+
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <a
                   href={`https://wa.me/${managerDigits}?text=${encodeURIComponent(
@@ -434,6 +441,12 @@ export function CheckoutModal({
                   ? storeSettings.paymentInstructionsFa
                   : storeSettings.paymentInstructionsEn}
               </div>
+
+              <AntiScamNotice
+                copy={copy}
+                storeSettings={storeSettings}
+                className="mt-4"
+              />
 
               {!user ? (
                 <div className="mt-6 border border-[#E6DFD2] bg-[#FAF7F2] p-6">
