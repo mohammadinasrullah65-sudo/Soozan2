@@ -96,7 +96,15 @@ export function saveGuestSubmission(product: Product): Product[] {
   } catch {
     // Strip large inline base64 previews from older entries if localStorage quota is full
     const compact = next.map((item, idx) =>
-      idx > 0 && item.imageUrl.startsWith('data:') ? { ...item, imageUrl: '' } : item
+      idx > 0
+        ? {
+            ...item,
+            imageUrl: item.imageUrl.startsWith('data:') ? '' : item.imageUrl,
+            ...(item.galleryUrls
+              ? { galleryUrls: item.galleryUrls.filter((u) => !u.startsWith('data:')) }
+              : {}),
+          }
+        : item
     );
     try {
       localStorage.setItem(GUEST_SUBMISSIONS_KEY, JSON.stringify(compact));
@@ -212,12 +220,30 @@ export function compressImageFile(file: File, maxDimension = 900, quality = 0.78
   });
 }
 
+export const MAX_GALLERY_PHOTOS = 4;
+export const MAX_GALLERY_IMAGE_CHARS = 155000;
+
+export function sanitizeGalleryUrls(urls?: unknown): string[] {
+  if (!Array.isArray(urls)) return [];
+  const cleaned: string[] = [];
+  for (const item of urls) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (trimmed.length >= 5 && trimmed.length <= MAX_GALLERY_IMAGE_CHARS) {
+      cleaned.push(trimmed);
+      if (cleaned.length >= MAX_GALLERY_PHOTOS) break;
+    }
+  }
+  return cleaned;
+}
+
 export function mapFirestoreProduct(id: string, data: Record<string, unknown>): Product {
   const createdAtVal = data.createdAt;
   let createdAtMs = Date.now();
   if (createdAtVal instanceof Timestamp) {
     createdAtMs = createdAtVal.toMillis();
   }
+  const galleryUrls = sanitizeGalleryUrls(data.galleryUrls);
 
   return {
     id,
@@ -255,6 +281,7 @@ export function mapFirestoreProduct(id: string, data: Record<string, unknown>): 
     priceUsd: Number(data.priceUsd ?? 0),
     stockCount: Number(data.stockCount ?? 1),
     imageUrl: String(data.imageUrl ?? ''),
+    ...(galleryUrls.length > 0 ? { galleryUrls } : {}),
     status: (data.status as ProductStatus) ?? 'approved',
     createdAtMs,
   };
@@ -316,6 +343,7 @@ export interface ProductWriteInput {
   priceUsd: number;
   stockCount: number;
   imageUrl: string;
+  galleryUrls?: string[];
   status: ProductStatus;
 }
 
@@ -324,6 +352,7 @@ export async function createProductWithContact(
   input: ProductWriteInput
 ): Promise<void> {
   const productPath = `products/${productId}`;
+  const cleanedGallery = sanitizeGalleryUrls(input.galleryUrls);
   try {
     await setDoc(doc(db, 'products', productId), {
       producerUid: input.producerUid.slice(0, 128),
@@ -346,6 +375,7 @@ export async function createProductWithContact(
       priceUsd: Math.max(1, Math.min(100000, Number(input.priceUsd))),
       stockCount: Math.max(0, Math.min(10000, Math.round(Number(input.stockCount)))),
       imageUrl: input.imageUrl.trim().slice(0, 350000),
+      ...(cleanedGallery.length > 0 ? { galleryUrls: cleanedGallery } : {}),
       status: input.status,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -390,15 +420,20 @@ export async function updateProductListing(
     priceUsd: number;
     stockCount: number;
     imageUrl: string;
+    galleryUrls: string[];
     status: ProductStatus;
   }>
 ): Promise<void> {
   const path = `products/${productId}`;
+  const payload: Record<string, unknown> = {
+    ...updates,
+    updatedAt: serverTimestamp(),
+  };
+  if ('galleryUrls' in updates) {
+    payload.galleryUrls = sanitizeGalleryUrls(updates.galleryUrls);
+  }
   try {
-    await updateDoc(doc(db, 'products', productId), {
-      ...updates,
-      updatedAt: serverTimestamp(),
-    });
+    await updateDoc(doc(db, 'products', productId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
