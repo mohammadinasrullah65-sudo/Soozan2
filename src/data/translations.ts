@@ -80,8 +80,6 @@ export interface StoreCopy {
     browseAction: string;
     subtotal: string;
     shippingNote: string;
-    freeShippingUnlocked: string;
-    freeShippingRemaining: string;
     remove: string;
     proceedCheckout: string;
     closeCart: string;
@@ -130,10 +128,10 @@ export interface StoreCopy {
       {
         name: string;
         eta: string;
-        feeUsd: number;
       }
     >;
-    freeLabel: string;
+    shippingQuotedLabel: string;
+    shippingQuotedNote: string;
     orderSummary: string;
     subtotalLabel: string;
     shippingLabel: string;
@@ -253,6 +251,8 @@ export interface StoreCopy {
     paymentMethodLabel: string;
     paymentStatusLabel: string;
     shippingStatusLabel: string;
+    shippingCostLabel: string;
+    shippingCostHint: string;
     trackingCodeLabel: string;
     adminNotesLabel: string;
     saveOrderButton: string;
@@ -559,9 +559,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         'Discover hand-knotted carpets, silk embroidery, and heirloom lapis lazuli pieces crafted across Afghanistan.',
       browseAction: 'Browse Collection',
       subtotal: 'Subtotal',
-      shippingNote: 'Complimentary DHL Express on international orders over $500 USD.',
-      freeShippingUnlocked: 'Complimentary insured DHL Express shipping unlocked.',
-      freeShippingRemaining: 'Add ${amount} USD more for complimentary DHL Express.',
+      shippingNote: 'International shipping cost is selected at checkout.',
       remove: 'Remove',
       proceedCheckout: 'Proceed to Checkout',
       closeCart: 'Close bag',
@@ -639,20 +637,20 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       shippingOptions: {
         dhl_express: {
           name: 'DHL Express Worldwide',
-          eta: '4–7 business days · Fully insured & tracked',
-          feeUsd: 45,
+          eta: '4–7 business days · Rate confirmed by manager with carrier',
         },
         air_freight: {
           name: 'Registered Air Mail / Aramex',
-          eta: '10–14 business days · Tracked international parcel',
-          feeUsd: 22,
+          eta: '10–14 business days · Rate confirmed by manager with carrier',
         },
       },
-      freeLabel: 'Complimentary',
+      shippingQuotedLabel: 'Set by manager',
+      shippingQuotedNote:
+        'Final shipping cost is determined by the Soozan manager based on destination, package weight, and the agreed rate with the shipping company.',
       orderSummary: 'Order Summary',
       subtotalLabel: 'Subtotal',
       shippingLabel: 'International Shipping',
-      totalLabel: 'Total',
+      totalLabel: 'Products Total (Excl. Shipping)',
       submitOrder: 'Confirm International Order',
       submitting: 'Submitting Order...',
       validationError: 'Please complete all required international delivery fields.',
@@ -805,6 +803,8 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       paymentMethodLabel: 'Payment Method',
       paymentStatusLabel: 'Payment Status',
       shippingStatusLabel: 'Shipping Status',
+      shippingCostLabel: 'Shipping Cost (USD)',
+      shippingCostHint: 'Per carrier agreement',
       trackingCodeLabel: 'DHL / Air Tracking Code',
       adminNotesLabel: 'Manager Notes',
       saveOrderButton: 'Save Order Update',
@@ -1182,9 +1182,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         'از قالین‌های دست‌باف، سوزن‌دوزی‌های ابریشمی و جواهرات لاجورد بدخشان دیدن کنید.',
       browseAction: 'مشاهده محصولات',
       subtotal: 'جمع کل',
-      shippingNote: 'ارسال رایگان با DHL Express برای سفارش‌های بالای ۵۰۰ دلار.',
-      freeShippingUnlocked: 'ارسال بین‌المللی رایگان DHL Express برای شما فعال شد.',
-      freeShippingRemaining: 'با افزودن ${amount} دلار دیگر، ارسال DHL Express رایگان می‌شود.',
+      shippingNote: 'هزینه ارسال بین‌المللی در مرحله تسویه‌حساب انتخاب و محاسبه می‌شود.',
       remove: 'حذف',
       proceedCheckout: 'تکمیل خرید و ثبت سفارش',
       closeCart: 'بستن سبد خرید',
@@ -1262,20 +1260,20 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       shippingOptions: {
         dhl_express: {
           name: 'پست سریع بین‌المللی DHL Express',
-          eta: '۴ تا ۷ روز کاری · دارای بیمه و کد رهگیری',
-          feeUsd: 45,
+          eta: '۴ تا ۷ روز کاری · هزینه بر اساس نرخ توافقی با شرکت حمل‌ونقل',
         },
         air_freight: {
           name: 'پست هوایی سفارشی / آرامکس (Aramex)',
-          eta: '۱۰ تا ۱۴ روز کاری · بسته هوایی با رهگیری',
-          feeUsd: 22,
+          eta: '۱۰ تا ۱۴ روز کاری · هزینه بر اساس نرخ توافقی با شرکت حمل‌ونقل',
         },
       },
-      freeLabel: 'رایگان',
+      shippingQuotedLabel: 'تعیین توسط مدیر',
+      shippingQuotedNote:
+        'هزینه نهایی ارسال بر اساس کشور مقصد، وزن بسته و نرخ توافق‌شده با شرکت حمل‌ونقل توسط مدیر فروشگاه تعیین و اعلام می‌شود.',
       orderSummary: 'خلاصه سفارش',
       subtotalLabel: 'جمع محصولات',
       shippingLabel: 'هزینه ارسال بین‌المللی',
-      totalLabel: 'مبلغ نهایی',
+      totalLabel: 'جمع فعلی (بدون هزینه ارسال)',
       submitOrder: 'تایید و ثبت نهایی سفارش',
       submitting: 'در حال ثبت سفارش...',
       validationError: 'لطفاً تمام فیلدهای الزامی ارسال بین‌المللی را تکمیل نمایید.',
@@ -1428,6 +1426,8 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       paymentMethodLabel: 'روش پرداخت انتخاب‌شده',
       paymentStatusLabel: 'وضعیت دریافت پول',
       shippingStatusLabel: 'وضعیت ارسال بسته',
+      shippingCostLabel: 'هزینه ارسال (دلار)',
+      shippingCostHint: 'طبق توافق با شرکت حمل‌ونقل',
       trackingCodeLabel: 'کد رهگیری DHL / پست هوایی',
       adminNotesLabel: 'یادداشت مدیر',
       saveOrderButton: 'ذخیره وضعیت سفارش',
@@ -1805,9 +1805,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         'لاس اوبدل شوې قالینې، ورېښمین خامک او د بدخشان لاجوردو ګاڼې وګورئ.',
       browseAction: 'محصولات وګورئ',
       subtotal: 'ټول مجموعه',
-      shippingNote: 'له ۵۰۰ ډالرو پورته سفارشونو لپاره د DHL Express لېږد وړیا دی.',
-      freeShippingUnlocked: 'ستاسو لپاره وړیا DHL Express نړیوال لېږد فعال شو.',
-      freeShippingRemaining: 'د ${amount} ډالرو نورو په زیاتولو سره DHL Express لېږد وړیا کېږي.',
+      shippingNote: 'د نړیوال لېږد لګښت د سفارش ثبتولو پر مهال ټاکل کېږي.',
       remove: 'لرې کول',
       proceedCheckout: 'پیرود بشپړول او سفارش ثبتول',
       closeCart: 'کڅوړه تړل',
@@ -1885,20 +1883,20 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       shippingOptions: {
         dhl_express: {
           name: 'چټک نړیوال پوست DHL Express',
-          eta: '۴ تر ۷ کاري ورځې · له بیمې او تعقیب کوډ سره',
-          feeUsd: 45,
+          eta: '۴ تر ۷ کاري ورځې · لګښت د لېږد شرکت له هوکړې وروسته ټاکل کېږي',
         },
         air_freight: {
           name: 'ثبت شوی هوايي پوست / آرامکس (Aramex)',
-          eta: '۱۰ تر ۱۴ کاري ورځې · له تعقیب کوډ سره هوايي کڅوړه',
-          feeUsd: 22,
+          eta: '۱۰ تر ۱۴ کاري ورځې · لګښت د لېږد شرکت له هوکړې وروسته ټاکل کېږي',
         },
       },
-      freeLabel: 'وړیا',
+      shippingQuotedLabel: 'د مدیر لخوا ټاکل کېږي',
+      shippingQuotedNote:
+        'د لېږد وروستی لګښت د هېواد، وزن او د لېږد شرکت سره د هوکړه شوي نرخ پر بنسټ د مدیر لخوا ټاکل کېږي.',
       orderSummary: 'د سفارش لنډیز',
       subtotalLabel: 'د محصولاتو مجموعه',
       shippingLabel: 'نړیوال لېږد لګښت',
-      totalLabel: 'وروستۍ مجموعه',
+      totalLabel: 'اوسنۍ مجموعه (بې له لېږد لګښته)',
       submitOrder: 'سفارش تایید او ثبتول',
       submitting: 'سفارش ثبتېږي...',
       validationError: 'مهرباني وکړئ د نړیوال لېږد ټول اړین معلومات بشپړ کړئ.',
@@ -2051,6 +2049,8 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       paymentMethodLabel: 'د تادیې طریقه',
       paymentStatusLabel: 'د پیسو حالت',
       shippingStatusLabel: 'د لېږد حالت',
+      shippingCostLabel: 'د لېږد لګښت (ډالر)',
+      shippingCostHint: 'د لېږد شرکت نرخ مطابق',
       trackingCodeLabel: 'د DHL / هوايي تعقیب کوډ',
       adminNotesLabel: 'د مدیر یادښت',
       saveOrderButton: 'بدلونونه خوندي کول',
