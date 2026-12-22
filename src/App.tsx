@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   collection,
@@ -139,6 +139,11 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
   const [inspectedProduct, setInspectedProduct] = useState<Product | null>(null);
+  const pendingProductIdRef = useRef<string | null>(
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('product')
+      : null
+  );
 
   const copy = TRANSLATIONS[lang];
   const isAdmin = Boolean(
@@ -525,6 +530,43 @@ export default function App() {
     setShowFavoritesOnly(false);
     setSortBy('newest');
   };
+
+  const syncProductQueryParam = (productId: string | null) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (productId) {
+        url.searchParams.set('product', productId);
+      } else {
+        url.searchParams.delete('product');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API errors in restricted contexts
+    }
+  };
+
+  const handleOpenProduct = (product: Product) => {
+    setInspectedProduct(product);
+    syncProductQueryParam(product.id);
+  };
+
+  const handleCloseProduct = () => {
+    setInspectedProduct(null);
+    syncProductQueryParam(null);
+  };
+
+  useEffect(() => {
+    const targetId = pendingProductIdRef.current;
+    if (!targetId) return;
+    const match = storefrontProducts.find((p) => p.id === targetId);
+    if (match) {
+      pendingProductIdRef.current = null;
+      setActiveSection('buyers');
+      setBuyersView('shop');
+      setInspectedProduct(match);
+    }
+  }, [storefrontProducts]);
 
   const cartCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
@@ -935,7 +977,7 @@ export default function App() {
                         isFavorite={favorites.includes(product.id)}
                         onToggleFavorite={handleToggleFavorite}
                         onAddToCart={handleAddToCart}
-                        onInspectProduct={setInspectedProduct}
+                        onInspectProduct={handleOpenProduct}
                       />
                     ))}
                   </div>
@@ -991,7 +1033,7 @@ export default function App() {
         product={inspectedProduct}
         lang={lang}
         copy={copy}
-        onClose={() => setInspectedProduct(null)}
+        onClose={handleCloseProduct}
         onAddToCart={handleAddToCart}
       />
 
