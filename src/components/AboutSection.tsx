@@ -41,9 +41,18 @@ export function AboutSection({ copy }: AboutSectionProps) {
             </div>
           </div>
 
-          {/* Bespoke Architectural Afghan Girih & Khamak-Dozi Medallion SVG Plate */}
-          <div className="lg:col-span-5">
-            <div className="border border-[#E6DFD2] bg-white p-8 sm:p-10">
+          {/* Preserved Atelier Photograph + Bespoke Afghan Girih Medallion */}
+          <div className="space-y-6 lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-[#E6DFD2] bg-[#F4EFE6] shadow-sm">
+              <img
+                src="/src/assets/images/hero_soozan_atelier_1796371360403.jpg"
+                alt={copy.hero.imageAlt}
+                referrerPolicy="no-referrer"
+                className="aspect-[16/10] w-full object-cover"
+              />
+            </div>
+
+            <div className="rounded-2xl border border-[#E6DFD2] bg-white p-8 sm:p-10">
               <svg
                 viewBox="0 0 360 360"
                 className="mx-auto w-full max-w-[320px]"

@@ -2,21 +2,26 @@ import { Globe, Mail, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
 import { BRAND_LOGO_URL } from '../lib/firebase';
 import { ActiveSection, StoreSettings } from '../types/store';
+import { BuyersView } from './MobileBottomNav';
 
 interface FooterProps {
   copy: StoreCopy;
   storeSettings: StoreSettings;
   onSelectSection: (section: ActiveSection) => void;
+  onSelectBuyersView?: (view: BuyersView) => void;
 }
 
-export function Footer({ copy, storeSettings, onSelectSection }: FooterProps) {
+export function Footer({ copy, storeSettings, onSelectSection, onSelectBuyersView }: FooterProps) {
   const whatsappDigits = storeSettings.managerWhatsapp.replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
     'Hello Soozan Manager, I would like assistance with an order or artisan submission.'
   )}`;
 
   return (
-    <footer id="contact" className="border-t border-[#183B75] bg-[#102A54] text-[#FAF7F2]">
+    <footer
+      id="contact"
+      className="border-t border-[#183B75] bg-[#102A54] pb-20 text-[#FAF7F2] lg:pb-0"
+    >
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Summary with Logo */}
@@ -48,13 +53,17 @@ export function Footer({ copy, storeSettings, onSelectSection }: FooterProps) {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-[#E6DFD2]">
               <li>
-                <a
-                  href="#collection"
-                  onClick={() => onSelectSection('buyers')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectSection('buyers');
+                    onSelectBuyersView?.('shop');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className="transition-colors hover:text-white"
                 >
                   {copy.nav.collection}
-                </a>
+                </button>
               </li>
               <li>
                 <button
@@ -69,22 +78,30 @@ export function Footer({ copy, storeSettings, onSelectSection }: FooterProps) {
                 </button>
               </li>
               <li>
-                <a
-                  href="#community-aid"
-                  onClick={() => onSelectSection('buyers')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectSection('buyers');
+                    onSelectBuyersView?.('aid');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className="transition-colors hover:text-white"
                 >
                   {copy.nav.aid}
-                </a>
+                </button>
               </li>
               <li>
-                <a
-                  href="#story"
-                  onClick={() => onSelectSection('buyers')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectSection('buyers');
+                    onSelectBuyersView?.('story');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className="transition-colors hover:text-white"
                 >
                   {copy.nav.story}
-                </a>
+                </button>
               </li>
             </ul>
           </div>

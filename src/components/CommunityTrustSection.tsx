@@ -18,6 +18,7 @@ interface CommunityTrustSectionProps {
   approvedReviews: CustomerReview[];
   approvedPayoutConfirmations: PayoutConfirmation[];
   onOpenArtisanConfirm: () => void;
+  mode?: 'both' | 'reviews' | 'payouts';
 }
 
 export function CommunityTrustSection({
@@ -28,6 +29,7 @@ export function CommunityTrustSection({
   approvedReviews,
   approvedPayoutConfirmations,
   onOpenArtisanConfirm,
+  mode = 'both',
 }: CommunityTrustSectionProps) {
   const [guestReviews, setGuestReviews] = useState<CustomerReview[]>(() => loadGuestReviews());
   const [reviewerName, setReviewerName] = useState(user?.displayName ?? '');
@@ -106,11 +108,20 @@ export function CommunityTrustSection({
     }
   };
 
+  const showPayouts = mode === 'both' || mode === 'payouts';
+  const showReviews = mode === 'both' || mode === 'reviews';
+
   return (
-    <section id="community-trust" className="border-t border-[#E6DFD2] bg-white py-16 sm:py-20 lg:py-24">
+    <section
+      id={mode === 'payouts' ? 'artisan-payout-confirmations' : 'community-trust'}
+      className={`border-t border-[#E6DFD2] py-14 sm:py-20 ${
+        mode === 'payouts' ? 'bg-[#FAF7F2]' : 'bg-white'
+      }`}
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Part 1: Direct Artisan Payout Confirmations */}
-        <div className="border border-[#E6DFD2] bg-[#FAF7F2] p-6 sm:p-10">
+        {showPayouts && (
+        <div className="rounded-2xl border border-[#E6DFD2] bg-white p-5 sm:p-10">
           <div className="flex flex-col justify-between gap-6 border-b border-[#E6DFD2] pb-6 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#B58D45]">
@@ -182,8 +193,10 @@ export function CommunityTrustSection({
             </div>
           )}
         </div>
+        )}
 
         {/* Part 2: Customer Reviews & Ratings */}
+        {showReviews && (
         <div>
           <div className="flex flex-col justify-between gap-6 border-b border-[#E6DFD2] pb-8 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
@@ -387,6 +400,7 @@ export function CommunityTrustSection({
             </div>
           </div>
         </div>
+        )}
       </div>
     </section>
   );
