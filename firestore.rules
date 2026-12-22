@@ -134,7 +134,7 @@ service cloud.firestore {
         && data.country is string && data.country.size() >= 2 && data.country.size() <= 100
         && data.postalAddress is string && data.postalAddress.size() >= 5 && data.postalAddress.size() <= 500
         && data.shippingMethod in ['dhl_express', 'air_freight']
-        && data.paymentMethod in ['direct_transfer', 'whatsapp_deposit']
+        && data.paymentMethod in ['hesabpay', 'direct_transfer', 'whatsapp_deposit']
         && data.paymentStatus in ['awaiting_payment', 'paid_verified', 'payout_settled']
         && data.shippingStatus in ['pending_review', 'packed_kabul', 'shipped_dhl', 'delivered']
         && data.trackingCode is string && data.trackingCode.size() <= 80
@@ -148,9 +148,58 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'nameEn', 'nameFa', 'priceUsd', 'quantity', 'producerUid'])
+        && item.keys().hasOnly(['productId', 'nameEn', 'nameFa', 'priceUsd', 'quantity', 'producerUid'])
+        && item.productId is string && isValidId(item.productId)
+        && item.nameEn is string && item.nameEn.size() >= 1 && item.nameEn.size() <= 160
+        && item.nameFa is string && item.nameFa.size() >= 1 && item.nameFa.size() <= 160
+        && item.priceUsd is number && item.priceUsd > 0 && item.priceUsd <= 100000
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= 100
+        && item.producerUid is string && item.producerUid.size() <= 128;
+    }
+
+    function matchesCatalogPrice(item) {
+      return exists(/databases/$(database)/documents/products/$(item.productId))
+        ? (
+            get(/databases/$(database)/documents/products/$(item.productId)).data.status == 'approved'
+            && get(/databases/$(database)/documents/products/$(item.productId)).data.priceUsd == item.priceUsd
+          )
+        : (
+            (item.productId == 'khal-mohammadi-rug' && item.priceUsd == 480) ||
+            (item.productId == 'bamyan-natural-kilim' && item.priceUsd == 320) ||
+            (item.productId == 'kandahari-khamak-shawl' && item.priceUsd == 265) ||
+            (item.productId == 'badakhshan-lapis-silver-set' && item.priceUsd == 390) ||
+            (item.productId == 'istalif-pottery-walnut-set' && item.priceUsd == 195)
+          );
+    }
+
+    function isValidOrderShippingAndTotal(data) {
+      return data.shippingUsd == 0
+        && math.abs(data.totalUsd - data.subtotalUsd) < 0.02;
+    }
+
+    function isValidOrderItemsAndSubtotal(data) {
+      return data.items.size() >= 1 && data.items.size() <= 4
+        && isValidOrderItem(data.items[0])
+        && matchesCatalogPrice(data.items[0])
+        && (data.items.size() < 2 || (isValidOrderItem(data.items[1]) && matchesCatalogPrice(data.items[1])))
+        && (data.items.size() < 3 || (isValidOrderItem(data.items[2]) && matchesCatalogPrice(data.items[2])))
+        && (data.items.size() < 4 || (isValidOrderItem(data.items[3]) && matchesCatalogPrice(data.items[3])))
+        && (
+          (data.items.size() == 1 && math.abs(data.subtotalUsd - (data.items[0].priceUsd * data.items[0].quantity)) < 0.02) ||
+          (data.items.size() == 2 && math.abs(data.subtotalUsd - ((data.items[0].priceUsd * data.items[0].quantity) + (data.items[1].priceUsd * data.items[1].quantity))) < 0.02) ||
+          (data.items.size() == 3 && math.abs(data.subtotalUsd - ((data.items[0].priceUsd * data.items[0].quantity) + (data.items[1].priceUsd * data.items[1].quantity) + (data.items[2].priceUsd * data.items[2].quantity))) < 0.02) ||
+          (data.items.size() == 4 && math.abs(data.subtotalUsd - ((data.items[0].priceUsd * data.items[0].quantity) + (data.items[1].priceUsd * data.items[1].quantity) + (data.items[2].priceUsd * data.items[2].quantity) + (data.items[3].priceUsd * data.items[3].quantity))) < 0.02)
+        );
+    }
+
     function isValidOrderCreate(data) {
       return hasAllowedOrderKeys(data)
         && isValidOrderFields(data)
+        && isValidOrderItemsAndSubtotal(data)
+        && isValidOrderShippingAndTotal(data)
         && data.buyerUid == request.auth.uid
         && data.paymentStatus == 'awaiting_payment'
         && data.shippingStatus == 'pending_review'
@@ -171,11 +220,13 @@ service cloud.firestore {
 
     // StoreSettings Blueprint
     function isValidStoreSettings(data) {
-      let keys = ['managerWhatsapp', 'managerEmail', 'paymentInstructionsEn', 'paymentInstructionsFa', 'updatedAt'];
-      return data.keys().hasAll(keys)
-        && data.keys().hasOnly(keys)
+      let requiredKeys = ['managerWhatsapp', 'managerEmail', 'paymentInstructionsEn', 'paymentInstructionsFa', 'updatedAt'];
+      let allowedKeys = ['managerWhatsapp', 'managerEmail', 'hesabPayNumber', 'paymentInstructionsEn', 'paymentInstructionsFa', 'updatedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
         && data.managerWhatsapp is string && data.managerWhatsapp.size() >= 6 && data.managerWhatsapp.size() <= 32
         && data.managerEmail is string && data.managerEmail.size() >= 5 && data.managerEmail.size() <= 160
+        && (!('hesabPayNumber' in data) || (data.hesabPayNumber is string && data.hesabPayNumber.size() >= 6 && data.hesabPayNumber.size() <= 32))
         && data.paymentInstructionsEn is string && data.paymentInstructionsEn.size() >= 5 && data.paymentInstructionsEn.size() <= 600
         && data.paymentInstructionsFa is string && data.paymentInstructionsFa.size() >= 5 && data.paymentInstructionsFa.size() <= 600
         && data.updatedAt == request.time;
@@ -498,8 +549,10 @@ service cloud.firestore {
       allow update: if isAdmin()
         && isValidId(orderId)
         && isValidOrderUpdate(incoming())
+        && incoming().shippingUsd >= 0 && incoming().shippingUsd <= 10000
+        && math.abs(incoming().totalUsd - (existing().subtotalUsd + incoming().shippingUsd)) < 0.02
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'paymentStatus', 'shippingStatus', 'trackingCode', 'adminNotes', 'updatedAt'
+          'paymentStatus', 'shippingStatus', 'shippingUsd', 'totalUsd', 'trackingCode', 'adminNotes', 'updatedAt'
         ]);
 
       allow delete: if isAdmin() && isValidId(orderId);
