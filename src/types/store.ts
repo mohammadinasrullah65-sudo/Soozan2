@@ -13,7 +13,7 @@ export type ProductStatus = 'pending' | 'approved' | 'rejected';
 
 export type ShippingMethodId = 'dhl_express' | 'air_freight';
 
-export type PaymentMethodId = 'direct_transfer' | 'whatsapp_deposit';
+export type PaymentMethodId = 'hesabpay' | 'direct_transfer' | 'whatsapp_deposit';
 
 export type PaymentStatus = 'awaiting_payment' | 'paid_verified' | 'payout_settled';
 
@@ -109,6 +109,7 @@ export interface OrderRecord {
 export interface StoreSettings {
   managerWhatsapp: string;
   managerEmail: string;
+  hesabPayNumber?: string;
   paymentInstructionsEn: string;
   paymentInstructionsFa: string;
 }
