@@ -7,7 +7,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
 import { AdminPortal } from './components/AdminPortal';
 import { BuyerOrdersModal } from './components/BuyerOrdersModal';
@@ -18,7 +18,7 @@ import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { CustomRequestSection } from './components/CustomRequestSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { Hero } from './components/Hero';
+import { BuyersView, MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ProducerPortal } from './components/ProducerPortal';
 import { ProductCard } from './components/ProductCard';
@@ -60,6 +60,9 @@ import {
 
 const CART_STORAGE_KEY = 'soozan_cart_v1';
 const LANG_STORAGE_KEY = 'soozan_lang_v1';
+const FAVORITES_STORAGE_KEY = 'soozan_favorites_v1';
+
+type SortOption = 'newest' | 'price_asc' | 'price_desc';
 
 const CATEGORY_ORDER: CategoryId[] = [
   'all',
@@ -68,6 +71,14 @@ const CATEGORY_ORDER: CategoryId[] = [
   'jewelry',
   'pottery',
 ];
+
+const CATEGORY_THUMBNAILS: Record<CategoryId, string> = {
+  all: '/src/assets/images/product_carpet_khalmohammadi_1796371361390.jpg',
+  carpets: '/src/assets/images/product_carpet_khalmohammadi_1796371361390.jpg',
+  embroidery: '/src/assets/images/product_embroidery_kandahari_1796371361209.jpg',
+  jewelry: '/src/assets/images/product_jewelry_lapis_silver_1796371362661.jpg',
+  pottery: '/src/assets/images/product_pottery_istalif_wood_1796371362423.jpg',
+};
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
@@ -80,7 +91,20 @@ export default function App() {
     return 'en';
   });
   const [activeSection, setActiveSection] = useState<ActiveSection>('buyers');
+  const [buyersView, setBuyersView] = useState<BuyersView>('shop');
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -141,6 +165,15 @@ export default function App() {
       // Ignore storage errors
     }
   }, [cart]);
+
+  // Persist favorites locally (zero Firestore cost)
+  useEffect(() => {
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [favorites]);
 
   // Auth listener
   useEffect(() => {
@@ -440,9 +473,58 @@ export default function App() {
   }, [allAdminProducts]);
 
   const filteredProducts = useMemo(() => {
-    if (activeCategory === 'all') return storefrontProducts;
-    return storefrontProducts.filter((product) => product.category === activeCategory);
-  }, [activeCategory, storefrontProducts]);
+    const q = searchQuery.trim().toLowerCase();
+    const list = storefrontProducts.filter((product) => {
+      if (activeCategory !== 'all' && product.category !== activeCategory) return false;
+      if (showFavoritesOnly && !favorites.includes(product.id)) return false;
+      if (q.length > 0) {
+        const haystack = [
+          product.name.en,
+          product.name.fa,
+          product.name.ps ?? '',
+          product.origin.en,
+          product.origin.fa,
+          product.origin.ps ?? '',
+          product.material.en,
+          product.material.fa,
+          product.craftNote.en,
+          product.craftNote.fa,
+          product.artisanName ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'price_asc') {
+      return [...list].sort((a, b) => a.priceUsd - b.priceUsd);
+    }
+    if (sortBy === 'price_desc') {
+      return [...list].sort((a, b) => b.priceUsd - a.priceUsd);
+    }
+    return list;
+  }, [activeCategory, storefrontProducts, searchQuery, showFavoritesOnly, favorites, sortBy]);
+
+  const hasActiveFilters =
+    activeCategory !== 'all' ||
+    searchQuery.trim().length > 0 ||
+    showFavoritesOnly ||
+    sortBy !== 'newest';
+
+  const handleToggleFavorite = (productId: string) => {
+    setFavorites((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+  };
+
+  const handleClearFilters = () => {
+    setActiveCategory('all');
+    setSearchQuery('');
+    setShowFavoritesOnly(false);
+    setSortBy('newest');
+  };
 
   const cartCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
@@ -498,13 +580,23 @@ export default function App() {
   };
 
   const BackArrowIcon = isRtlLanguage(lang) ? ArrowRight : ArrowLeft;
+  const ForwardArrowIcon = isRtlLanguage(lang) ? ArrowLeft : ArrowRight;
+
+  const buyersViewTitle: Record<Exclude<BuyersView, 'shop'>, string> = {
+    custom: copy.menu.customOrders,
+    reviews: copy.menu.reviewsLabel,
+    aid: copy.nav.aid,
+    story: copy.nav.story,
+    contact: copy.nav.contact,
+  };
 
   return (
-    <div className="min-h-screen bg-white text-[#171717]">
+    <div className="min-h-screen bg-[#FAF7F2] text-[#171717]">
       <Header
         lang={lang}
         copy={copy}
         activeSection={activeSection}
+        buyersView={buyersView}
         cartCount={cartCount}
         ordersCount={myOrders.length}
         user={user}
@@ -514,19 +606,27 @@ export default function App() {
         onOpenOrders={() => setIsOrdersModalOpen(true)}
         onSignIn={() => void signInWithGoogle()}
         onSignOut={() => void signOutAccount()}
-        onSelectSection={setActiveSection}
+        onSelectSection={(section) => {
+          setActiveSection(section);
+          if (section === 'buyers') setBuyersView('shop');
+        }}
+        onSelectBuyersView={(view) => {
+          setActiveSection('buyers');
+          setBuyersView(view);
+        }}
       />
 
-      {activeSection !== 'buyers' && (
+      {(activeSection !== 'buyers' || buyersView !== 'shop') && (
         <div className="border-b border-[#E6DFD2] bg-[#FAF7F2]">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => {
                 setActiveSection('buyers');
+                setBuyersView('shop');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#102A54] transition-colors hover:text-[#B58D45]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#102A54] transition-colors hover:text-[#B4533C]"
             >
               <BackArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copy.menu.backToStore}</span>
@@ -535,7 +635,9 @@ export default function App() {
             <span className="text-xs font-medium text-[#57534E]">
               {activeSection === 'producers'
                 ? copy.sections.producersTab
-                : copy.sections.adminTab}
+                : activeSection === 'admin'
+                  ? copy.sections.adminTab
+                  : buyersViewTitle[buyersView as Exclude<BuyersView, 'shop'>]}
             </span>
           </div>
         </div>
@@ -543,17 +645,33 @@ export default function App() {
 
       <main>
         {activeSection === 'producers' ? (
-          <ProducerPortal
-            lang={lang}
-            copy={copy}
-            user={user}
-            isAdmin={isAdmin}
-            myProducts={myProducerProducts}
-            approvedProducts={approvedProducts}
-            customRequests={publicCustomRequests}
-            approvedPayoutConfirmations={approvedPayoutConfirmations}
-            myPayoutConfirmations={myPayoutConfirmations}
-          />
+          <>
+            <ProducerPortal
+              lang={lang}
+              copy={copy}
+              user={user}
+              isAdmin={isAdmin}
+              myProducts={myProducerProducts}
+              approvedProducts={approvedProducts}
+              customRequests={publicCustomRequests}
+              approvedPayoutConfirmations={approvedPayoutConfirmations}
+              myPayoutConfirmations={myPayoutConfirmations}
+            />
+            <CommunityTrustSection
+              mode="payouts"
+              lang={lang}
+              copy={copy}
+              user={user}
+              isAdmin={isAdmin}
+              approvedReviews={approvedReviews}
+              approvedPayoutConfirmations={approvedPayoutConfirmations}
+              onOpenArtisanConfirm={() => {
+                document.getElementById('payout-confirmation')?.scrollIntoView({
+                  behavior: 'smooth',
+                });
+              }}
+            />
+          </>
         ) : activeSection === 'admin' && isAdmin && user ? (
           <AdminPortal
             lang={lang}
@@ -567,43 +685,168 @@ export default function App() {
             storeSettings={storeSettings}
             hasFirestoreProducts={allAdminProducts.length > 0}
           />
-        ) : (
-          <>
-            <Hero
-              lang={lang}
+        ) : buyersView === 'custom' ? (
+          <CustomRequestSection
+            lang={lang}
+            copy={copy}
+            user={user}
+            customRequests={publicCustomRequests}
+          />
+        ) : buyersView === 'reviews' ? (
+          <CommunityTrustSection
+            mode="reviews"
+            lang={lang}
+            copy={copy}
+            user={user}
+            isAdmin={isAdmin}
+            approvedReviews={approvedReviews}
+            approvedPayoutConfirmations={approvedPayoutConfirmations}
+            onOpenArtisanConfirm={() => {
+              setActiveSection('producers');
+              window.setTimeout(() => {
+                document.getElementById('payout-confirmation')?.scrollIntoView({
+                  behavior: 'smooth',
+                });
+              }, 80);
+            }}
+          />
+        ) : buyersView === 'aid' ? (
+          <CommunityAidSection copy={copy} storeSettings={storeSettings} />
+        ) : buyersView === 'story' ? (
+          <AboutSection copy={copy} />
+        ) : buyersView === 'contact' ? (
+          <div className="min-h-[calc(100vh-7.5rem)] bg-[#102A54]">
+            <Footer
               copy={copy}
-              onOpenProducers={() => {
-                setActiveSection('producers');
+              storeSettings={storeSettings}
+              onSelectSection={(section) => {
+                setActiveSection(section);
+                if (section === 'buyers') setBuyersView('shop');
+              }}
+              onSelectBuyersView={(view) => {
+                setActiveSection('buyers');
+                setBuyersView(view);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
-
-            {/* Buyers Collection Section */}
-            <section id="collection" className="bg-white py-16 sm:py-20 lg:py-24">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col justify-between gap-6 border-b border-[#E6DFD2] pb-8 lg:flex-row lg:items-end">
-                  <div className="max-w-2xl">
-                    <h2 className="font-display text-[clamp(1.85rem,3vw,2.65rem)] font-semibold text-[#102A54]">
-                      {copy.catalog.heading}
-                    </h2>
-                    <p className="mt-2.5 text-[15px] leading-relaxed text-[#57534E]">
-                      {copy.catalog.subheading}
-                    </p>
+          </div>
+        ) : (
+          <>
+            {/* 1. Search Bar Pill (directly below header matching mockup) */}
+            <div className="border-b border-[#EFEAE0] bg-white">
+              <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-2xl">
+                  <div className="flex items-center gap-2 rounded-full border border-[#E6DFD2] bg-white px-4 py-2.5 shadow-[0_1px_6px_rgba(16,42,84,0.05)] transition-colors focus-within:border-[#B58D45]">
+                    <Search
+                      className="h-[18px] w-[18px] shrink-0 text-[#57534E]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={copy.catalog.searchPlaceholder}
+                      aria-label={copy.catalog.searchPlaceholder}
+                      className="w-full bg-transparent text-sm text-[#171717] placeholder:text-[#8C857A] focus:outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label={copy.catalog.clearFilters}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#102A54]"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-expanded={showFilterPanel}
+                      aria-label={copy.catalog.filterButton}
+                      onClick={() => setShowFilterPanel((prev) => !prev)}
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        showFilterPanel || showFavoritesOnly || sortBy !== 'newest'
+                          ? 'bg-[#102A54] text-white'
+                          : 'text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#102A54]'
+                      }`}
+                    >
+                      <SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
                   </div>
 
-                  <a
-                    href="#custom-order"
-                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center border border-[#102A54] bg-[#FAF7F2] px-5 py-2 text-xs font-semibold text-[#102A54] transition-colors hover:bg-[#102A54] hover:text-white whitespace-nowrap"
-                  >
-                    {copy.customRequests.ctaScrollButton}
-                  </a>
-                </div>
+                  {/* Expandable Filter & Sort Drawer */}
+                  {showFilterPanel && (
+                    <div className="mt-2.5 rounded-2xl border border-[#E6DFD2] bg-[#FAF7F2] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="me-1 text-xs font-semibold text-[#102A54]">
+                            {copy.catalog.sortLabel}:
+                          </span>
+                          {(
+                            [
+                              ['newest', copy.catalog.sortNewest],
+                              ['price_asc', copy.catalog.sortPriceAsc],
+                              ['price_desc', copy.catalog.sortPriceDesc],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => setSortBy(value)}
+                              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                sortBy === value
+                                  ? 'border-[#102A54] bg-[#102A54] text-white'
+                                  : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
 
-                {/* Category Filter Tabs */}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowFavoritesOnly((prev) => !prev)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                              showFavoritesOnly
+                                ? 'border-[#B4533C] bg-[#B4533C] text-white'
+                                : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B4533C]'
+                            }`}
+                          >
+                            <Heart
+                              className={`h-3 w-3 ${showFavoritesOnly ? 'fill-white' : ''}`}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {copy.catalog.favoritesOnly} ({favorites.length})
+                            </span>
+                          </button>
+
+                          {hasActiveFilters && (
+                            <button
+                              type="button"
+                              onClick={handleClearFilters}
+                              className="text-xs font-medium text-[#B4533C] underline underline-offset-4 hover:text-[#102A54]"
+                            >
+                              {copy.catalog.clearFilters}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Horizontal Visual Category Thumbnail Strip */}
+            <div className="border-b border-[#EFEAE0] bg-white">
+              <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
                 <div
                   role="tablist"
                   aria-label={copy.catalog.heading}
-                  className="mt-8 flex flex-wrap gap-2"
+                  className="flex gap-2 overflow-x-auto sm:justify-center sm:gap-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {CATEGORY_ORDER.map((categoryId) => {
                     const isActive = activeCategory === categoryId;
@@ -614,89 +857,134 @@ export default function App() {
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setActiveCategory(categoryId)}
-                        className={`min-h-[40px] border px-4 py-2 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 ${
+                        className={`flex min-w-[78px] shrink-0 flex-col items-center gap-1.5 rounded-2xl border-[1.5px] px-2 py-2 transition-all sm:min-w-[100px] sm:px-3 sm:py-2.5 ${
                           isActive
-                            ? 'border-[#102A54] bg-[#102A54] text-white'
-                            : 'border-[#E6DFD2] bg-[#FAF7F2] text-[#102A54] hover:border-[#B58D45] hover:bg-[#F4EFE6]'
+                            ? 'border-[#102A54] bg-[#FAF7F2]/60 shadow-[0_1px_3px_rgba(16,42,84,0.06)]'
+                            : 'border-transparent bg-transparent hover:border-[#E6DFD2] hover:bg-[#FAF7F2]/50'
                         }`}
                       >
-                        {copy.catalog.categories[categoryId]}
+                        <div className="h-12 w-12 overflow-hidden rounded-xl border border-[#E6DFD2] bg-[#F4EFE6] sm:h-14 sm:w-14">
+                          <img
+                            src={CATEGORY_THUMBNAILS[categoryId]}
+                            alt={copy.catalog.shortCategories[categoryId]}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <span
+                          className={`whitespace-nowrap text-[11px] sm:text-xs ${
+                            isActive ? 'font-bold text-[#102A54]' : 'font-medium text-[#57534E]'
+                          }`}
+                        >
+                          {copy.catalog.shortCategories[categoryId]}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            </div>
+
+            {/* 3. Popular Heading Row + 2-Column Mobile Product Cards IMMEDIATELY above the fold */}
+            <section id="collection" className="bg-[#FAF7F2] pb-24 pt-6 sm:pb-24 sm:pt-8 lg:pb-14">
+              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-lg font-bold text-[#171717] sm:text-2xl">
+                    {copy.catalog.heading}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasActiveFilters) {
+                        handleClearFilters();
+                      } else {
+                        setShowFilterPanel((prev) => !prev);
+                      }
+                    }}
+                    aria-label={hasActiveFilters ? copy.catalog.clearFilters : copy.catalog.filterButton}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E6DFD2] bg-white text-[#102A54] shadow-sm transition-colors hover:border-[#B58D45]"
+                  >
+                    <ForwardArrowIcon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
 
                 {/* Product Grid */}
                 {filteredProducts.length === 0 ? (
-                  <p className="mt-12 text-center text-sm text-[#57534E]">
-                    {copy.catalog.emptyCategory}
-                  </p>
-                ) : activeCategory === 'all' && filteredProducts.length === 5 ? (
-                  <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-6 lg:gap-8">
-                    {filteredProducts.map((product, index) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        lang={lang}
-                        copy={copy}
-                        onAddToCart={handleAddToCart}
-                        onInspectProduct={setInspectedProduct}
-                        className={index < 2 ? 'lg:col-span-3' : 'lg:col-span-2'}
-                      />
-                    ))}
+                  <div className="mt-6 rounded-2xl border border-[#E6DFD2] bg-white p-8 text-center">
+                    <p className="text-sm text-[#57534E]">
+                      {hasActiveFilters ? copy.catalog.noResults : copy.catalog.emptyCategory}
+                    </p>
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={handleClearFilters}
+                        className="mt-4 inline-flex items-center rounded-xl bg-[#102A54] px-4 py-2 text-xs font-semibold text-white hover:bg-[#183B75]"
+                      >
+                        {copy.catalog.clearFilters}
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-3 lg:gap-7">
                     {filteredProducts.map((product) => (
                       <ProductCard
                         key={product.id}
                         product={product}
                         lang={lang}
                         copy={copy}
+                        isFavorite={favorites.includes(product.id)}
+                        onToggleFavorite={handleToggleFavorite}
                         onAddToCart={handleAddToCart}
                         onInspectProduct={setInspectedProduct}
                       />
                     ))}
                   </div>
                 )}
+
+                {/* Ornamental Marketplace Divider matching mockup */}
+                <div className="mt-10 text-center sm:mt-12">
+                  <p className="text-xs font-medium text-[#78716C]">
+                    {copy.catalog.marketplaceDivider}
+                  </p>
+                  <div className="mx-auto mt-3 flex max-w-xs items-center justify-center gap-2">
+                    <span className="h-px flex-1 bg-[#E6DFD2]" />
+                    <span className="h-1.5 w-1.5 rotate-45 bg-[#D9C398]" />
+                    <span className="h-2.5 w-2.5 rotate-45 border border-[#D9C398] bg-white" />
+                    <span className="h-1.5 w-1.5 rotate-45 bg-[#D9C398]" />
+                    <span className="h-px flex-1 bg-[#E6DFD2]" />
+                  </div>
+                </div>
               </div>
             </section>
-
-            <CustomRequestSection
-              lang={lang}
-              copy={copy}
-              user={user}
-              customRequests={publicCustomRequests}
-            />
-
-            <CommunityTrustSection
-              lang={lang}
-              copy={copy}
-              user={user}
-              isAdmin={isAdmin}
-              approvedReviews={approvedReviews}
-              approvedPayoutConfirmations={approvedPayoutConfirmations}
-              onOpenArtisanConfirm={() => {
-                setActiveSection('producers');
-                window.setTimeout(() => {
-                  document.getElementById('payout-confirmation')?.scrollIntoView({
-                    behavior: 'smooth',
-                  });
-                }, 80);
-              }}
-            />
-
-            <CommunityAidSection copy={copy} storeSettings={storeSettings} />
-
-            <AboutSection copy={copy} />
           </>
         )}
       </main>
 
-      <Footer
+      {activeSection === 'buyers' && buyersView !== 'shop' && buyersView !== 'contact' && (
+        <div className="h-20 lg:hidden" aria-hidden="true" />
+      )}
+      {activeSection !== 'buyers' && (
+        <div className="h-20 lg:hidden" aria-hidden="true" />
+      )}
+
+      <MobileBottomNav
         copy={copy}
-        storeSettings={storeSettings}
-        onSelectSection={setActiveSection}
+        activeSection={activeSection}
+        buyersView={buyersView}
+        onSelectBuyers={() => {
+          setActiveSection('buyers');
+          setBuyersView('shop');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectProducers={() => {
+          setActiveSection('producers');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectCustomOrder={() => {
+          setActiveSection('buyers');
+          setBuyersView('custom');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       <ProductModal
