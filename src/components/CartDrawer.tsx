@@ -15,8 +15,6 @@ interface CartDrawerProps {
   onProceedToCheckout: () => void;
 }
 
-export const FREE_SHIPPING_THRESHOLD_USD = 500;
-
 export function CartDrawer({
   isOpen,
   lang,
@@ -29,9 +27,6 @@ export function CartDrawer({
   onProceedToCheckout,
 }: CartDrawerProps) {
   if (!isOpen) return null;
-
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_USD - subtotalUsd);
-  const freeShippingUnlocked = subtotalUsd >= FREE_SHIPPING_THRESHOLD_USD;
 
   return (
     <div
@@ -89,26 +84,6 @@ export function CartDrawer({
           </div>
         ) : (
           <>
-            {/* Free Shipping Progress Strip */}
-            <div className="border-b border-[#E6DFD2] bg-[#FAF7F2] px-6 py-3">
-              <p className="text-xs font-medium text-[#102A54]">
-                {freeShippingUnlocked
-                  ? copy.cart.freeShippingUnlocked
-                  : copy.cart.freeShippingRemaining.replace(
-                      '${amount}',
-                      remainingForFreeShipping.toLocaleString('en-US')
-                    )}
-              </p>
-              <div className="mt-2 h-1 w-full overflow-hidden bg-[#E6DFD2]">
-                <div
-                  className="h-full bg-[#B58D45] transition-transform duration-200 origin-left"
-                  style={{
-                    width: `${Math.min(100, (subtotalUsd / FREE_SHIPPING_THRESHOLD_USD) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
-
             {/* Itemized List */}
             <ul className="flex-1 divide-y divide-[#E6DFD2] overflow-y-auto px-6">
               {items.map(({ product, quantity }) => (
