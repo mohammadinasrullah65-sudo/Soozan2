@@ -94,6 +94,13 @@ export interface StoreCopy {
     stockLabel: string;
     availabilityLabel: string;
     close: string;
+    prevPhoto: string;
+    nextPhoto: string;
+    photoThumbnailLabel: string;
+    copyLinkButton: string;
+    linkCopiedNotice: string;
+    shareButton: string;
+    shareWhatsappButton: string;
   };
   cart: {
     title: string;
@@ -208,6 +215,12 @@ export interface StoreCopy {
     imageLabel: string;
     uploadPhotoButton: string;
     imageUrlPlaceholder: string;
+    galleryLabel: string;
+    addGalleryPhotoButton: string;
+    removePhotoLabel: string;
+    galleryHint: string;
+    galleryLimitNotice: string;
+    gallerySizeError: string;
     submitButton: string;
     updateButton: string;
     cancelEditButton: string;
@@ -498,6 +511,13 @@ export interface StoreCopy {
     whatsappMessageGeneral: string;
     optionalAmountLabel: string;
   };
+  security: {
+    antiScamTitle: string;
+    antiScamBody: string;
+    officialWhatsappLabel: string;
+    officialHesabPayLabel: string;
+    neverShareCodeNote: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, StoreCopy> = {
@@ -601,6 +621,13 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       stockLabel: 'Available Stock',
       availabilityLabel: 'Availability',
       close: 'Close',
+      prevPhoto: 'Previous photo',
+      nextPhoto: 'Next photo',
+      photoThumbnailLabel: 'Photo',
+      copyLinkButton: 'Copy direct link',
+      linkCopiedNotice: 'Link copied',
+      shareButton: 'Share',
+      shareWhatsappButton: 'WhatsApp',
     },
     cart: {
       title: 'Shopping Bag',
@@ -781,6 +808,12 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       imageLabel: 'Product Photograph',
       uploadPhotoButton: 'Upload Photo from Device',
       imageUrlPlaceholder: 'Or paste image URL...',
+      galleryLabel: 'Additional Gallery Photos (Optional)',
+      addGalleryPhotoButton: 'Add More Photos',
+      removePhotoLabel: 'Remove photo',
+      galleryHint: 'Up to 4 extra photos (close-ups, back side, or packaging). Automatically compressed.',
+      galleryLimitNotice: 'Maximum 4 extra photos reached.',
+      gallerySizeError: 'One photo was too large even after compression. Please choose a smaller photo.',
       submitButton: 'Submit Sample for Manager Review',
       updateButton: 'Save Changes',
       cancelEditButton: 'Cancel Edit',
@@ -1151,6 +1184,15 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       whatsappMessageGeneral: 'Hello Soozan Manager, I would like to contribute to help families in need.',
       optionalAmountLabel: 'toward helping families in need through Soozan.',
     },
+    security: {
+      antiScamTitle: 'Official Payment Verification & Anti-Scam Notice',
+      antiScamBody:
+        'Only pay or coordinate orders using the two official Soozan numbers shown below. Soozan never contacts buyers from unknown accounts or asks for payments to personal third-party numbers.',
+      officialWhatsappLabel: 'Official Manager WhatsApp',
+      officialHesabPayLabel: 'Official HesabPay Number',
+      neverShareCodeNote:
+        'Never post payment receipts or remittance codes in public comments—send them privately to the official WhatsApp number only.',
+    },
   },
   fa: {
     brandName: 'سوزن',
@@ -1252,6 +1294,13 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       stockLabel: 'تعداد موجود',
       availabilityLabel: 'وضعیت موجودی',
       close: 'بستن',
+      prevPhoto: 'عکس قبلی',
+      nextPhoto: 'عکس بعدی',
+      photoThumbnailLabel: 'عکس',
+      copyLinkButton: 'کپی لینک مستقیم',
+      linkCopiedNotice: 'لینک کپی شد',
+      shareButton: 'اشتراک‌گذاری',
+      shareWhatsappButton: 'واتساپ',
     },
     cart: {
       title: 'سبد خرید شما',
@@ -1432,6 +1481,12 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       imageLabel: 'تصویر نمونه کار',
       uploadPhotoButton: 'انتخاب عکس از موبایل یا کمپیوتر',
       imageUrlPlaceholder: 'یا لینک مستقیم تصویر را وارد کنید...',
+      galleryLabel: 'عکس‌های بیشتر برای گالری (اختیاری)',
+      addGalleryPhotoButton: 'افزودن عکس بیشتر',
+      removePhotoLabel: 'حذف عکس',
+      galleryHint: 'حداکثر ۴ عکس اضافی از زوایای مختلف، بافت یا بسته‌بندی. حجم عکس‌ها به‌صورت خودکار فشرده می‌شود.',
+      galleryLimitNotice: 'حداکثر ۴ عکس اضافی اضافه شده است.',
+      gallerySizeError: 'حجم یکی از عکس‌ها حتی پس از فشرده‌سازی زیاد است. لطفاً عکس سبک‌تری انتخاب کنید.',
       submitButton: 'ارسال نمونه کار برای تایید مدیر',
       updateButton: 'ذخیره تغییرات',
       cancelEditButton: 'انصراف از ویرایش',
@@ -1802,6 +1857,15 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       whatsappMessageGeneral: 'سلام مدیر سوزن، می‌خواهم در بخش کمک به نیازمندان سهیم شوم.',
       optionalAmountLabel: 'را برای کمک به خانواده‌های نیازمند از طریق سوزن اهدا کنم.',
     },
+    security: {
+      antiScamTitle: 'هشدار مهم ضد کلاهبرداری و شماره‌های رسمی سوزن',
+      antiScamBody:
+        'پرداخت هزینه سفارش‌ها و کمک‌های مردمی فقط از طریق دو شماره رسمی زیر انجام می‌شود. سوزن هرگز از حساب‌های ناشناس پیام نمی‌دهد و از شما نمی‌خواهد به شماره شخص دیگری پول واریز کنید.',
+      officialWhatsappLabel: 'واتساپ رسمی مدیر',
+      officialHesabPayLabel: 'شماره رسمی حساب پی',
+      neverShareCodeNote:
+        'عکس رسید پرداخت یا کد حواله را هرگز در بخش‌های عمومی نگذارید و فقط به‌صورت خصوصی به واتساپ رسمی مدیر بفرستید.',
+    },
   },
   ps: {
     brandName: 'سوزن',
@@ -1903,6 +1967,13 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       stockLabel: 'شتون شمېر',
       availabilityLabel: 'د چمتووالي حالت',
       close: 'تړل',
+      prevPhoto: 'مخکینی انځور',
+      nextPhoto: 'راتلونکی انځور',
+      photoThumbnailLabel: 'انځور',
+      copyLinkButton: 'مستقیم لینک کاپي کړئ',
+      linkCopiedNotice: 'لینک کاپي شو',
+      shareButton: 'شریکول',
+      shareWhatsappButton: 'واټساپ',
     },
     cart: {
       title: 'ستاسو د پیرود کڅوړه',
@@ -2083,6 +2154,12 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       imageLabel: 'د نمونې انځور',
       uploadPhotoButton: 'له موبایل یا کمپیوټر څخه انځور غوره کړئ',
       imageUrlPlaceholder: 'یا د انځور لینک دلته ولیکئ...',
+      galleryLabel: 'د ګالري لپاره نور انځورونه (اختیاري)',
+      addGalleryPhotoButton: 'نور انځورونه اضافه کړئ',
+      removePhotoLabel: 'انځور لرې کول',
+      galleryHint: 'تر ۴ اضافي انځورونو پورې له بېلابېلو اړخونو څخه. حجم یې په اتومات ډول کمېږي.',
+      galleryLimitNotice: 'تر ټولو ډېر ۴ اضافي انځورونه اضافه شوي دي.',
+      gallerySizeError: 'د یوه انځور حجم له کمولو وروسته هم ډېر و. مهرباني وکړئ بل کوچنی انځور غوره کړئ.',
       submitButton: 'د مدیر تایید ته نمونه ولېږئ',
       updateButton: 'بدلونونه خوندي کول',
       cancelEditButton: 'سمون لغوه کول',
@@ -2451,6 +2528,15 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       whatsappMessagePrefix: 'سلام د سوزن مدیره، غواړم د',
       whatsappMessageGeneral: 'سلام د سوزن مدیره، غواړم له اړمنو کورنیو سره مرسته وکړم.',
       optionalAmountLabel: 'مرسته د اړمنو کورنیو لپاره د سوزن له لارې ولېږم.',
+    },
+    security: {
+      antiScamTitle: 'د درغلۍ پر وړاندې مهم خبرداری او رسمي شمېرې',
+      antiScamBody:
+        'تادیات او مرستې یوازې د لاندې دوو رسمي شمېرو له لارې ترسره کړئ. سوزن هېڅکله له ناپېژندل شویو شمېرو پیغام نه لېږي او بلې شخصي شمېرې ته د پیسو غوښتنه نه کوي.',
+      officialWhatsappLabel: 'د مدیر رسمي واټساپ',
+      officialHesabPayLabel: 'د حساب پی رسمي شمېره',
+      neverShareCodeNote:
+        'د رسید انځور یا د حوالې کوډ هېڅکله په عامه برخه کې مه خپروئ؛ یوازې رسمي واټساپ ته یې په شخصي ډول ولېږئ.',
     },
   },
 };
