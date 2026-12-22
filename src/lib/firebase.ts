@@ -6,6 +6,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 export const ADMIN_EMAIL = 'mohammadinasrullah65@gmail.com';
 export const DEFAULT_MANAGER_WHATSAPP = '+93764961324';
 export const DEFAULT_MANAGER_WHATSAPP_DIGITS = '93764961324';
+export const DEFAULT_HESABPAY_NUMBER = '0764961324';
 export const BRAND_LOGO_URL = '/src/assets/images/soozan_brand_logo_v2.jpg';
 
 const app = initializeApp(firebaseConfig);

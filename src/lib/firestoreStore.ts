@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import {
   ADMIN_EMAIL,
+  DEFAULT_HESABPAY_NUMBER,
   DEFAULT_MANAGER_WHATSAPP,
   OperationType,
   db,
@@ -170,10 +171,11 @@ export function saveGuestOfferRequestId(requestId: string): string[] {
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   managerWhatsapp: DEFAULT_MANAGER_WHATSAPP,
   managerEmail: ADMIN_EMAIL,
+  hesabPayNumber: DEFAULT_HESABPAY_NUMBER,
   paymentInstructionsEn:
-    'All payments and international dispatches are coordinated directly by the Soozan Manager (+93764961324). After placing your order, send your Order Reference on WhatsApp to confirm payment via bank transfer or international deposit.',
+    'All payments and international dispatches are coordinated directly by the Soozan Manager (+93764961324). You can pay via HesabPay (0764961324), direct WhatsApp coordination, or international bank wire / remittance. Step-by-step instructions are shown below for each option.',
   paymentInstructionsFa:
-    'تمامی پرداخت‌ها و هماهنگی ارسال بین‌المللی مستقیماً توسط مدیر فروشگاه سوزن (+93764961324) انجام می‌شود. پس از ثبت سفارش، کد سفارش خود را در واتساپ ارسال کنید تا روش واریز و ارسال نهایی تایید شود.',
+    'تمامی پرداخت‌ها و هماهنگی ارسال بین‌المللی مستقیماً توسط مدیر فروشگاه سوزن (+93764961324) انجام می‌شود. می‌توانید از طریق حساب پی (۰۷۶۴۹۶۱۳۲۴)، هماهنگی مستقیم در واتساپ یا حواله بانکی/صرافی بین‌المللی پرداخت کنید. راهنمای کامل هر روش در پایین نمایش داده می‌شود.',
 };
 
 export function sanitizeDocId(prefix: string): string {
@@ -558,9 +560,11 @@ export async function deleteOrderAdmin(orderId: string): Promise<void> {
 export async function saveStoreSettingsAdmin(settings: StoreSettings): Promise<void> {
   const path = 'storeSettings/main';
   try {
+    const hesabPayNumber = (settings.hesabPayNumber ?? DEFAULT_HESABPAY_NUMBER).trim().slice(0, 32);
     await setDoc(doc(db, 'storeSettings', 'main'), {
       managerWhatsapp: settings.managerWhatsapp.trim().slice(0, 32),
       managerEmail: settings.managerEmail.trim().slice(0, 160),
+      ...(hesabPayNumber.length >= 6 ? { hesabPayNumber } : {}),
       paymentInstructionsEn: settings.paymentInstructionsEn.trim().slice(0, 600),
       paymentInstructionsFa: settings.paymentInstructionsFa.trim().slice(0, 600),
       updatedAt: serverTimestamp(),
