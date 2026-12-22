@@ -3,14 +3,20 @@ import { User } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
+  Check,
   CheckCircle2,
-  CreditCard,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   MessageCircle,
   Plane,
+  ShieldCheck,
+  Wallet,
   X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
-import { signInWithGoogle } from '../lib/firebase';
+import { DEFAULT_HESABPAY_NUMBER, signInWithGoogle } from '../lib/firebase';
 import { createOrderRecord } from '../lib/firestoreStore';
 import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
@@ -56,11 +62,13 @@ export function CheckoutModal({
     country: copy.checkout.countries[0],
     postalAddress: '',
     shippingMethod: 'dhl_express',
-    paymentMethod: 'whatsapp_deposit',
+    paymentMethod: 'hesabpay',
   });
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
+  const [copiedHesabPay, setCopiedHesabPay] = useState(false);
+  const [showAllGuides, setShowAllGuides] = useState(false);
 
   useEffect(() => {
     if (!copy.checkout.countries.includes(formData.country)) {
@@ -90,6 +98,39 @@ export function CheckoutModal({
 
   const BackIcon = isRtlLanguage(lang) ? ArrowRight : ArrowLeft;
   const managerDigits = storeSettings.managerWhatsapp.replace(/[^0-9]/g, '');
+  const hesabPayNumber = storeSettings.hesabPayNumber?.trim() || DEFAULT_HESABPAY_NUMBER;
+  const PAYMENT_METHODS: PaymentMethodId[] = ['hesabpay', 'whatsapp_deposit', 'direct_transfer'];
+
+  const renderPaymentIcon = (payId: PaymentMethodId) => {
+    if (payId === 'hesabpay') {
+      return <Wallet className="h-3.5 w-3.5 shrink-0 text-[#B58D45]" aria-hidden="true" />;
+    }
+    if (payId === 'whatsapp_deposit') {
+      return <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#B58D45]" aria-hidden="true" />;
+    }
+    return <Building2 className="h-3.5 w-3.5 shrink-0 text-[#B58D45]" aria-hidden="true" />;
+  };
+
+  const handleCopyHesabPay = async () => {
+    try {
+      await navigator.clipboard.writeText(hesabPayNumber);
+      setCopiedHesabPay(true);
+      window.setTimeout(() => setCopiedHesabPay(false), 2000);
+    } catch {
+      // Fallback for restricted clipboard contexts
+      const input = document.createElement('input');
+      input.value = hesabPayNumber;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setCopiedHesabPay(true);
+      window.setTimeout(() => setCopiedHesabPay(false), 2000);
+    }
+  };
+
+  const replaceHesabPayInText = (text: string) =>
+    text.replace(/0764961324/g, hesabPayNumber);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -203,7 +244,7 @@ export function CheckoutModal({
 
               {/* Receipt Summary */}
               <div className="mt-8 border border-[#E6DFD2] bg-[#FAF7F2] p-6">
-                <dl className="grid grid-cols-1 gap-4 border-b border-[#E6DFD2] pb-5 text-sm sm:grid-cols-4">
+                <dl className="grid grid-cols-1 gap-4 border-b border-[#E6DFD2] pb-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <dt className="text-xs text-[#57534E]">
                       {copy.checkout.confirmation.orderNumberLabel}
@@ -222,18 +263,18 @@ export function CheckoutModal({
                   </div>
                   <div>
                     <dt className="text-xs text-[#57534E]">
-                      {copy.checkout.confirmation.carrierLabel}
+                      {copy.checkout.confirmation.paymentMethodLabel}
                     </dt>
-                    <dd className="mt-1 font-medium text-[#171717]">
-                      {copy.checkout.shippingOptions[confirmation.customer.shippingMethod].name}
+                    <dd className="mt-1 font-medium text-[#102A54]">
+                      {copy.checkout.paymentOptions[confirmation.customer.paymentMethod].shortName}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-[#57534E]">
-                      {copy.checkout.confirmation.managerContactLabel}
+                      {copy.checkout.confirmation.carrierLabel}
                     </dt>
-                    <dd className="mt-1 font-medium text-[#102A54] tabular-nums" dir="ltr">
-                      {storeSettings.managerWhatsapp}
+                    <dd className="mt-1 font-medium text-[#171717]">
+                      {copy.checkout.shippingOptions[confirmation.customer.shippingMethod].name}
                     </dd>
                   </div>
                 </dl>
@@ -274,10 +315,84 @@ export function CheckoutModal({
                 </div>
               </div>
 
+              {/* Next Steps Guide for Selected Payment Method */}
+              {(() => {
+                const confirmedPayGuide =
+                  copy.checkout.paymentOptions[confirmation.customer.paymentMethod];
+                return (
+                  <div className="mt-6 border border-[#B58D45]/50 bg-[#FAF7F2] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="flex items-center gap-2 text-sm font-semibold text-[#102A54]">
+                        {renderPaymentIcon(confirmation.customer.paymentMethod)}
+                        <span>{copy.checkout.confirmation.nextStepsTitle}</span>
+                      </h3>
+                      <span className="text-xs font-medium text-[#57534E]">
+                        {confirmedPayGuide.shortName}
+                      </span>
+                    </div>
+
+                    {confirmation.customer.paymentMethod === 'hesabpay' && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-[#E6DFD2] bg-white px-4 py-3">
+                        <div>
+                          <p className="text-[11px] font-medium text-[#57534E]">
+                            {copy.checkout.hesabPayAccountLabel}
+                          </p>
+                          <p
+                            dir="ltr"
+                            className="mt-0.5 text-lg font-bold tracking-wide text-[#102A54] tabular-nums"
+                          >
+                            {hesabPayNumber}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyHesabPay()}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 border border-[#102A54] bg-[#FAF7F2] px-3.5 py-1.5 text-xs font-semibold text-[#102A54] transition-colors hover:bg-[#102A54] hover:text-white"
+                        >
+                          {copiedHesabPay ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {copiedHesabPay
+                              ? copy.checkout.copiedNotice
+                              : copy.checkout.copyNumberButton}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+
+                    <ol className="mt-4 space-y-2 text-xs leading-relaxed text-[#57534E]">
+                      {confirmedPayGuide.steps.map((step, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-white text-[11px] font-semibold text-[#102A54] tabular-nums">
+                            {idx + 1}
+                          </span>
+                          <span>{replaceHesabPayInText(step)}</span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <p className="mt-3 flex items-start gap-2 border-t border-[#E6DFD2] pt-3 text-[11px] leading-relaxed text-[#102A54]">
+                      <ShieldCheck
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B58D45]"
+                        aria-hidden="true"
+                      />
+                      <span>{replaceHesabPayInText(confirmedPayGuide.tip)}</span>
+                    </p>
+                  </div>
+                );
+              })()}
+
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <a
                   href={`https://wa.me/${managerDigits}?text=${encodeURIComponent(
-                    `Hello Soozan Manager, my Order Reference is ${confirmation.orderNumber} (${confirmation.customer.fullName}, Total $${confirmation.totalUsd} USD).`
+                    `Hello Soozan Manager, my Order Reference is ${confirmation.orderNumber} (${confirmation.customer.fullName}, Payment Method: ${
+                      confirmation.customer.paymentMethod === 'hesabpay'
+                        ? `HesabPay ${hesabPayNumber}`
+                        : copy.checkout.paymentOptions[confirmation.customer.paymentMethod].shortName
+                    }, Total $${confirmation.totalUsd} USD).`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -449,52 +564,174 @@ export function CheckoutModal({
                     />
                   </div>
 
-                  {/* Payment Coordination Method */}
+                  {/* Payment Coordination Method + Complete Guides */}
                   <fieldset>
                     <legend className="block text-xs font-medium text-[#102A54]">
                       {copy.checkout.paymentMethodLabel}
                     </legend>
                     <div className="mt-2 space-y-2">
-                      {(['whatsapp_deposit', 'direct_transfer'] as PaymentMethodId[]).map(
-                        (payId) => {
-                          const opt = copy.checkout.paymentOptions[payId];
-                          const active = formData.paymentMethod === payId;
-                          return (
-                            <label
-                              key={payId}
-                              className={`flex cursor-pointer items-start gap-3 border p-3 transition-colors ${
-                                active
-                                  ? 'border-[#102A54] bg-[#FAF7F2]'
-                                  : 'border-[#E6DFD2] bg-white'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="paymentMethod"
-                                value={payId}
-                                checked={active}
-                                onChange={() =>
-                                  setFormData({ ...formData, paymentMethod: payId })
-                                }
-                                className="mt-1 accent-[#102A54]"
-                              />
-                              <div>
-                                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#102A54]">
-                                  <CreditCard
-                                    className="h-3.5 w-3.5 text-[#B58D45]"
-                                    aria-hidden="true"
-                                  />
-                                  {opt.name}
-                                </span>
-                                <span className="mt-0.5 block text-[11px] text-[#57534E]">
-                                  {opt.detail}
-                                </span>
-                              </div>
-                            </label>
-                          );
-                        }
-                      )}
+                      {PAYMENT_METHODS.map((payId) => {
+                        const opt = copy.checkout.paymentOptions[payId];
+                        const active = formData.paymentMethod === payId;
+                        return (
+                          <label
+                            key={payId}
+                            className={`flex cursor-pointer items-start gap-3 border p-3 transition-colors ${
+                              active
+                                ? 'border-[#102A54] bg-[#FAF7F2]'
+                                : 'border-[#E6DFD2] bg-white hover:border-[#B58D45]'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="paymentMethod"
+                              value={payId}
+                              checked={active}
+                              onChange={() =>
+                                setFormData({ ...formData, paymentMethod: payId })
+                              }
+                              className="mt-1 accent-[#102A54]"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#102A54]">
+                                {renderPaymentIcon(payId)}
+                                <span>{replaceHesabPayInText(opt.name)}</span>
+                              </span>
+                              <span className="mt-0.5 block text-[11px] leading-relaxed text-[#57534E]">
+                                {replaceHesabPayInText(opt.detail)}
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
                     </div>
+
+                    {/* Selected Method Detailed Step-by-Step Guide */}
+                    {(() => {
+                      const activeGuide = copy.checkout.paymentOptions[formData.paymentMethod];
+                      return (
+                        <div className="mt-3 border border-[#B58D45]/45 bg-[#FAF7F2] p-4">
+                          <p className="text-[11px] font-semibold text-[#102A54]">
+                            {copy.checkout.paymentGuideHeading}: {activeGuide.shortName}
+                          </p>
+
+                          {formData.paymentMethod === 'hesabpay' && (
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[#E6DFD2] bg-white px-3.5 py-2.5">
+                              <div>
+                                <p className="text-[10px] font-medium text-[#57534E]">
+                                  {copy.checkout.hesabPayAccountLabel}
+                                </p>
+                                <p
+                                  dir="ltr"
+                                  className="text-base font-bold tracking-wide text-[#102A54] tabular-nums"
+                                >
+                                  {hesabPayNumber}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyHesabPay()}
+                                className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#102A54] bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-[#102A54] transition-colors hover:bg-[#102A54] hover:text-white"
+                              >
+                                {copiedHesabPay ? (
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>
+                                  {copiedHesabPay
+                                    ? copy.checkout.copiedNotice
+                                    : copy.checkout.copyNumberButton}
+                                </span>
+                              </button>
+                            </div>
+                          )}
+
+                          <p className="mt-3 text-[11px] leading-relaxed text-[#57534E]">
+                            <span className="font-semibold text-[#102A54]">
+                              {copy.checkout.bestForLabel}:{' '}
+                            </span>
+                            {activeGuide.bestFor}
+                          </p>
+
+                          <p className="mt-2.5 text-[11px] font-semibold text-[#102A54]">
+                            {copy.checkout.stepsLabel}:
+                          </p>
+                          <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-[#57534E]">
+                            {activeGuide.steps.map((step, idx) => (
+                              <li key={idx} className="flex items-start gap-2">
+                                <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-white text-[10px] font-semibold text-[#102A54] tabular-nums">
+                                  {idx + 1}
+                                </span>
+                                <span>{replaceHesabPayInText(step)}</span>
+                              </li>
+                            ))}
+                          </ol>
+
+                          <p className="mt-3 flex items-start gap-1.5 border-t border-[#E6DFD2] pt-2.5 text-[11px] leading-relaxed text-[#102A54]">
+                            <ShieldCheck
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B58D45]"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              <span className="font-semibold">{copy.checkout.noteLabel}: </span>
+                              {replaceHesabPayInText(activeGuide.tip)}
+                            </span>
+                          </p>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Expandable Comparison Guide for All 3 Payment Methods */}
+                    <button
+                      type="button"
+                      onClick={() => setShowAllGuides((prev) => !prev)}
+                      className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#102A54] underline decoration-[#B58D45] underline-offset-4 hover:text-[#183B75]"
+                    >
+                      {showAllGuides ? (
+                        <ChevronUp className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
+                      )}
+                      <span>
+                        {showAllGuides
+                          ? copy.checkout.allGuidesToggleHide
+                          : copy.checkout.allGuidesToggleShow}
+                      </span>
+                    </button>
+
+                    {showAllGuides && (
+                      <div className="mt-3 space-y-3 border border-[#E6DFD2] bg-white p-4">
+                        <p className="text-xs font-semibold text-[#102A54]">
+                          {copy.checkout.allGuidesTitle}
+                        </p>
+                        {PAYMENT_METHODS.map((payId) => {
+                          const guide = copy.checkout.paymentOptions[payId];
+                          return (
+                            <div
+                              key={payId}
+                              className="border-t border-[#E6DFD2] pt-3 first:border-t-0 first:pt-0"
+                            >
+                              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#102A54]">
+                                {renderPaymentIcon(payId)}
+                                <span>{replaceHesabPayInText(guide.name)}</span>
+                              </p>
+                              <p className="mt-1 text-[11px] leading-relaxed text-[#57534E]">
+                                <span className="font-medium text-[#102A54]">
+                                  {copy.checkout.bestForLabel}:{' '}
+                                </span>
+                                {guide.bestFor}
+                              </p>
+                              <ol className="mt-1.5 list-decimal space-y-1 ps-5 text-[11px] leading-relaxed text-[#57534E]">
+                                {guide.steps.map((step, idx) => (
+                                  <li key={idx}>{replaceHesabPayInText(step)}</li>
+                                ))}
+                              </ol>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </fieldset>
 
                   {/* International Shipping Method */}

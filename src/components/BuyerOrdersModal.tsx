@@ -70,7 +70,14 @@ export function BuyerOrdersModal({
                   </p>
                 </div>
 
-                <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                  <p className="text-[#57534E]">
+                    <span className="font-semibold text-[#102A54]">
+                      {copy.checkout.confirmation.paymentMethodLabel}:{' '}
+                    </span>
+                    {copy.checkout.paymentOptions[order.paymentMethod]?.shortName ??
+                      order.paymentMethod}
+                  </p>
                   <p className="text-[#57534E]">
                     <span className="font-semibold text-[#102A54]">
                       {copy.adminPortal.paymentStatusLabel}:{' '}

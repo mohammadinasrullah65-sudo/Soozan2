@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { DEFAULT_HESABPAY_NUMBER } from '../lib/firebase';
 import { getLocalizedText, isRtlLanguage } from '../lib/i18n';
 import {
   assignCustomRequestAdmin,
@@ -355,6 +356,13 @@ export function AdminPortal({
                         <p className="mt-1 text-xs text-[#57534E]">
                           {copy.adminPortal.orderAddressLabel}: {order.country} —{' '}
                           {order.postalAddress}
+                        </p>
+                        <p className="mt-1 text-xs text-[#102A54]">
+                          <span className="font-semibold">
+                            {copy.adminPortal.paymentMethodLabel}:{' '}
+                          </span>
+                          {copy.checkout.paymentOptions[order.paymentMethod]?.shortName ??
+                            order.paymentMethod}
                         </p>
                       </div>
 
@@ -1606,6 +1614,22 @@ export function AdminPortal({
                     setSettingsForm({ ...settingsForm, managerEmail: e.target.value })
                   }
                   className="mt-1.5 w-full border border-[#E6DFD2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#102A54]">
+                  {copy.adminPortal.hesabPayNumberLabel}
+                </label>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  required
+                  value={settingsForm.hesabPayNumber ?? DEFAULT_HESABPAY_NUMBER}
+                  onChange={(e) =>
+                    setSettingsForm({ ...settingsForm, hesabPayNumber: e.target.value })
+                  }
+                  placeholder="0764961324"
+                  className="mt-1.5 w-full border border-[#E6DFD2] px-3.5 py-2.5 text-sm tabular-nums"
                 />
               </div>
             </div>

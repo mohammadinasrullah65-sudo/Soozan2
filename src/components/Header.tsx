@@ -168,6 +168,13 @@ export function Header({
             </button>
             <button
               type="button"
+              onClick={() => navigateToStoreSection('community-aid')}
+              className="whitespace-nowrap shrink-0 py-1 transition-colors duration-150 hover:text-[#102A54]"
+            >
+              {copy.nav.aid}
+            </button>
+            <button
+              type="button"
               onClick={() => navigateToStoreSection('story')}
               className="whitespace-nowrap shrink-0 py-1 transition-colors duration-150 hover:text-[#102A54]"
             >
@@ -380,6 +387,14 @@ export function Header({
                       className="block w-full px-2.5 py-2 text-start text-xs text-[#171717] transition-colors hover:bg-[#FAF7F2] hover:text-[#102A54]"
                     >
                       {copy.menu.reviewsAndTrust}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => navigateToStoreSection('community-aid')}
+                      className="block w-full px-2.5 py-2 text-start text-xs font-medium text-[#102A54] transition-colors hover:bg-[#FAF7F2]"
+                    >
+                      {copy.nav.aid}
                     </button>
                     <button
                       type="button"

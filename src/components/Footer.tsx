@@ -70,6 +70,15 @@ export function Footer({ copy, storeSettings, onSelectSection }: FooterProps) {
               </li>
               <li>
                 <a
+                  href="#community-aid"
+                  onClick={() => onSelectSection('buyers')}
+                  className="transition-colors hover:text-white"
+                >
+                  {copy.nav.aid}
+                </a>
+              </li>
+              <li>
+                <a
                   href="#story"
                   onClick={() => onSelectSection('buyers')}
                   className="transition-colors hover:text-white"
