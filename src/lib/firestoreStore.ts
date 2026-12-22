@@ -530,6 +530,8 @@ export async function updateOrderAdmin(
   updates: {
     paymentStatus: PaymentStatus;
     shippingStatus: ShippingStatus;
+    shippingUsd: number;
+    totalUsd: number;
     trackingCode: string;
     adminNotes: string;
   }
@@ -539,6 +541,8 @@ export async function updateOrderAdmin(
     await updateDoc(doc(db, 'orders', orderId), {
       paymentStatus: updates.paymentStatus,
       shippingStatus: updates.shippingStatus,
+      shippingUsd: Math.max(0, Math.min(10000, Number(updates.shippingUsd) || 0)),
+      totalUsd: Math.max(0, Math.min(510000, Number(updates.totalUsd) || 0)),
       trackingCode: updates.trackingCode.trim().slice(0, 80),
       adminNotes: updates.adminNotes.trim().slice(0, 500),
       updatedAt: serverTimestamp(),
