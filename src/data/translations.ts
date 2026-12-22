@@ -28,7 +28,14 @@ export interface StoreCopy {
     accountTitle: string;
     customOrders: string;
     reviewsAndTrust: string;
+    reviewsLabel: string;
+    payoutsLabel: string;
     backToStore: string;
+  };
+  bottomNav: {
+    buyers: string;
+    producers: string;
+    customOrder: string;
   };
   sections: {
     buyersTab: string;
@@ -57,12 +64,27 @@ export interface StoreCopy {
     heading: string;
     subheading: string;
     categories: Record<CategoryId, string>;
+    shortCategories: Record<CategoryId, string>;
     addToBag: string;
+    addShort: string;
     addedNotice: string;
     viewDetails: string;
     usdSuffix: string;
     emptyCategory: string;
     artisanLabel: string;
+    searchPlaceholder: string;
+    filterButton: string;
+    clearFilters: string;
+    sortLabel: string;
+    sortNewest: string;
+    sortPriceAsc: string;
+    sortPriceDesc: string;
+    favoritesOnly: string;
+    favoriteAdd: string;
+    favoriteRemove: string;
+    noResults: string;
+    resultsCount: string;
+    marketplaceDivider: string;
   };
   modal: {
     artisanLabel: string;
@@ -496,7 +518,14 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       accountTitle: 'Account & App',
       customOrders: 'Custom Craft Orders',
       reviewsAndTrust: 'Reviews & Artisan Payouts',
+      reviewsLabel: 'Customer Reviews',
+      payoutsLabel: 'Artisan Payout Proof',
       backToStore: 'Back to Buyers Store',
+    },
+    bottomNav: {
+      buyers: 'Buyers',
+      producers: 'Producers',
+      customOrder: 'Custom Order',
     },
     sections: {
       buyersTab: 'Buyers & Shop',
@@ -526,7 +555,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       ],
     },
     catalog: {
-      heading: 'Curated Artisan Collection',
+      heading: 'Popular Pieces',
       subheading:
         'Every piece is reviewed by the Soozan atelier, crafted with natural materials, and dispatched internationally with insured tracking.',
       categories: {
@@ -536,12 +565,33 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         jewelry: 'Silver & Lapis Lazuli Jewelry',
         pottery: 'Pottery & Woodcraft',
       },
+      shortCategories: {
+        all: 'All',
+        carpets: 'Carpets',
+        embroidery: 'Embroidery',
+        jewelry: 'Jewelry',
+        pottery: 'Pottery',
+      },
       addToBag: 'Add to Bag',
-      addedNotice: 'Added to Bag',
+      addShort: 'Add',
+      addedNotice: 'Added',
       viewDetails: 'Details',
       usdSuffix: 'USD',
       emptyCategory: 'No approved pieces currently listed in this category.',
       artisanLabel: 'Crafted by',
+      searchPlaceholder: 'Search Afghan handicrafts...',
+      filterButton: 'Filter & Sort',
+      clearFilters: 'Clear filters',
+      sortLabel: 'Sort by',
+      sortNewest: 'Newest',
+      sortPriceAsc: 'Price: Low to High',
+      sortPriceDesc: 'Price: High to Low',
+      favoritesOnly: 'Favorites only',
+      favoriteAdd: 'Save to favorites',
+      favoriteRemove: 'Remove from favorites',
+      noResults: 'No crafts match your search or filters.',
+      resultsCount: 'pieces',
+      marketplaceDivider: 'Soozan · Afghan Handicrafts Marketplace',
     },
     modal: {
       artisanLabel: 'Artisan / Workshop',
@@ -1119,7 +1169,14 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       accountTitle: 'حساب کاربری و برنامه',
       customOrders: 'سفارش ساخت اختصاصی',
       reviewsAndTrust: 'نظرات و اطمینان پرداخت',
+      reviewsLabel: 'نظرات خریداران',
+      payoutsLabel: 'اطمینان از دریافت پول',
       backToStore: 'بازگشت به فروشگاه مشتریان',
+    },
+    bottomNav: {
+      buyers: 'بخش مشتریان',
+      producers: 'بخش تولیدکننده',
+      customOrder: 'سفارش اختصاصی',
     },
     sections: {
       buyersTab: 'بخش مشتریان و خریدکننده‌ها',
@@ -1149,7 +1206,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       ],
     },
     catalog: {
-      heading: 'گنجینه صنایع دستی سوزن',
+      heading: 'نمونه‌های پرطرفدار',
       subheading:
         'تمامی آثار پس از بررسی و تایید مدیر مجموعه سوزن با بسته‌بندی امن بین‌المللی به سراسر دنیا ارسال می‌شوند.',
       categories: {
@@ -1159,12 +1216,33 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         jewelry: 'جواهرات نقره و سنگ لاجورد',
         pottery: 'ظروف سفالی و چوبی',
       },
+      shortCategories: {
+        all: 'همه',
+        carpets: 'قالین دستباف',
+        embroidery: 'گلدوزی و خامک',
+        jewelry: 'زیورآلات لاجورد',
+        pottery: 'سفال و ظروف',
+      },
       addToBag: 'افزودن به سبد خرید',
-      addedNotice: 'به سبد اضافه شد',
+      addShort: 'افزودن',
+      addedNotice: 'اضافه شد',
       viewDetails: 'جزئیات اثر',
       usdSuffix: 'دلار',
       emptyCategory: 'در حال حاضر اثری در این دسته‌بندی ثبت نشده است.',
       artisanLabel: 'اثر هنرمند:',
+      searchPlaceholder: 'جستجوی هنر و صنایع دستی...',
+      filterButton: 'فیلتر و مرتب‌سازی',
+      clearFilters: 'پاک کردن فیلترها',
+      sortLabel: 'مرتب‌سازی',
+      sortNewest: 'جدیدترین',
+      sortPriceAsc: 'ارزان‌ترین',
+      sortPriceDesc: 'گران‌ترین',
+      favoritesOnly: 'فقط علاقه‌مندی‌ها',
+      favoriteAdd: 'افزودن به علاقه‌مندی‌ها',
+      favoriteRemove: 'حذف از علاقه‌مندی‌ها',
+      noResults: 'هیچ اثری با جستجو یا فیلتر انتخاب‌شده پیدا نشد.',
+      resultsCount: 'اثر',
+      marketplaceDivider: 'سوزن · بازارچه صنایع دستی افغانستان',
     },
     modal: {
       artisanLabel: 'هنرمند / کارگاه',
@@ -1742,7 +1820,14 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       accountTitle: 'حساب او اپلیکیشن',
       customOrders: 'ځانګړی لاس جوړ سفارش',
       reviewsAndTrust: 'نظرونه او د پیسو ډاډ',
+      reviewsLabel: 'د پېرودونکو نظرونه',
+      payoutsLabel: 'د پیسو د ترلاسه کولو ډاډ',
       backToStore: 'بېرته پلورنځي ته',
+    },
+    bottomNav: {
+      buyers: 'پېرودونکي',
+      producers: 'تولیدوونکي',
+      customOrder: 'ځانګړی سفارش',
     },
     sections: {
       buyersTab: 'د پېرودونکو او پیرود برخه',
@@ -1772,7 +1857,7 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
       ],
     },
     catalog: {
-      heading: 'د سوزن غوره لاسي صنایع',
+      heading: 'مشهورې نمونې',
       subheading:
         'هر اثر د سوزن د مدیر تر کتنې او تایید وروسته له خوندي نړیوال بسته بندۍ سره ټولې نړۍ ته لېږل کېږي.',
       categories: {
@@ -1782,12 +1867,33 @@ export const TRANSLATIONS: Record<Language, StoreCopy> = {
         jewelry: 'د سپینو زرو او لاجوردو ګاڼې',
         pottery: 'خاورین او لرګین لوښي',
       },
+      shortCategories: {
+        all: 'ټول',
+        carpets: 'قالینې',
+        embroidery: 'خامک‌دوزي',
+        jewelry: 'لاجورد ګاڼې',
+        pottery: 'خاورین لوښي',
+      },
       addToBag: 'کڅوړې ته یې واچوئ',
-      addedNotice: 'کڅوړې ته زیات شو',
+      addShort: 'زیاتول',
+      addedNotice: 'زیات شو',
       viewDetails: 'بشپړ جزیات',
       usdSuffix: 'ډالر',
       emptyCategory: 'اوسمهال په دې کټګورۍ کې کوم اثر نه دی ثبت شوی.',
       artisanLabel: 'جوړوونکی:',
+      searchPlaceholder: 'د هنر او لاسي صنایعو لټون...',
+      filterButton: 'فلټر او ترتیب',
+      clearFilters: 'فلټرونه پاکول',
+      sortLabel: 'ترتیب',
+      sortNewest: 'تازه',
+      sortPriceAsc: 'ارزانه تر ګران',
+      sortPriceDesc: 'ګران تر ارزانه',
+      favoritesOnly: 'یوازې خوښ شوي',
+      favoriteAdd: 'خوښو کې ساتل',
+      favoriteRemove: 'له خوښو لرې کول',
+      noResults: 'ستاسو د لټون سره کوم محصول ونه موندل شو.',
+      resultsCount: 'آثار',
+      marketplaceDivider: 'سوزن · د افغانستان د لاسي صنایعو بازارچه',
     },
     modal: {
       artisanLabel: 'صنعتګر / کارځای',
