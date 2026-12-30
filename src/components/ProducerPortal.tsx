@@ -1350,9 +1350,11 @@ export function ProducerPortal({
               <h2 className="font-display mt-1.5 text-2xl font-semibold text-[#102A54]">
                 {copy.customRequests.producerBoardTitle}
               </h2>
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#57534E]">
-                {copy.customRequests.producerBoardSubtitle}
-              </p>
+              {copy.customRequests.producerBoardSubtitle && (
+                <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#57534E]">
+                  {copy.customRequests.producerBoardSubtitle}
+                </p>
+              )}
             </div>
 
             {claimSuccessMsg && (

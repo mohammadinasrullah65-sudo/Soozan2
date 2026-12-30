@@ -151,9 +151,11 @@ export function CustomRequestSection({
           <h2 className="font-display mt-2 text-[clamp(1.85rem,3vw,2.65rem)] font-semibold text-[#102A54]">
             {copy.customRequests.buyerTitle}
           </h2>
-          <p className="mt-2.5 text-[15px] leading-relaxed text-[#57534E]">
-            {copy.customRequests.buyerSubtitle}
-          </p>
+          {copy.customRequests.buyerSubtitle && (
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#57534E]">
+              {copy.customRequests.buyerSubtitle}
+            </p>
+          )}
           <HelpGuideButton
             label={copy.guides.customOrderLabel}
             steps={copy.guides.customOrderSteps}
