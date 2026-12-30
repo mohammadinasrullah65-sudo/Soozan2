@@ -9,7 +9,7 @@ import {
 } from 'firebase/firestore';
 import { ArrowLeft, ArrowRight, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
-import { AdminPortal } from './components/AdminPortal';
+import { AdminPortal, AdminTab, CatalogStatusFilter } from './components/AdminPortal';
 import { BuyerOrdersModal } from './components/BuyerOrdersModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -20,7 +20,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { BuyersView, MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { ProducerPortal } from './components/ProducerPortal';
+import { ProducerPortal, ProducerTab } from './components/ProducerPortal';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { PRODUCTS as DEFAULT_SHOWCASE_PRODUCTS } from './data/products';
@@ -139,6 +139,12 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
   const [inspectedProduct, setInspectedProduct] = useState<Product | null>(null);
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('orders');
+  const [adminInitialCatalogFilter, setAdminInitialCatalogFilter] =
+    useState<CatalogStatusFilter>('all');
+  const [adminNavKey, setAdminNavKey] = useState(0);
+  const [producerInitialTab, setProducerInitialTab] = useState<ProducerTab>('sample');
+  const [producerNavKey, setProducerNavKey] = useState(0);
   const pendingProductIdRef = useRef<string | null>(
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('product')
@@ -477,6 +483,19 @@ export default function App() {
     return DEFAULT_SHOWCASE_PRODUCTS;
   }, [allAdminProducts]);
 
+  const pendingSamplesCount = useMemo(
+    () => allAdminProducts.filter((p) => p.status === 'pending').length,
+    [allAdminProducts]
+  );
+
+  const pendingAdminCount = useMemo(
+    () =>
+      pendingSamplesCount +
+      allAdminReviews.filter((r) => r.status === 'pending').length +
+      allAdminPayoutConfirmations.filter((p) => p.status === 'pending').length,
+    [pendingSamplesCount, allAdminReviews, allAdminPayoutConfirmations]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = storefrontProducts.filter((product) => {
@@ -643,14 +662,38 @@ export default function App() {
         ordersCount={myOrders.length}
         user={user}
         isAdmin={isAdmin}
+        pendingSamplesCount={isAdmin ? pendingSamplesCount : 0}
+        pendingAdminCount={isAdmin ? pendingAdminCount : 0}
         onChangeLanguage={handleChangeLanguage}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenOrders={() => setIsOrdersModalOpen(true)}
+        onOpenPendingSamples={() => {
+          setAdminInitialTab('catalog');
+          setAdminInitialCatalogFilter('pending');
+          setAdminNavKey((k) => k + 1);
+          setActiveSection('admin');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenProducerPayouts={() => {
+          setProducerInitialTab('payouts');
+          setProducerNavKey((k) => k + 1);
+          setActiveSection('producers');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         onSignIn={() => void signInWithGoogle()}
         onSignOut={() => void signOutAccount()}
         onSelectSection={(section) => {
           setActiveSection(section);
           if (section === 'buyers') setBuyersView('shop');
+          if (section === 'admin') {
+            setAdminInitialTab('orders');
+            setAdminInitialCatalogFilter('all');
+            setAdminNavKey((k) => k + 1);
+          }
+          if (section === 'producers') {
+            setProducerInitialTab('sample');
+            setProducerNavKey((k) => k + 1);
+          }
         }}
         onSelectBuyersView={(view) => {
           setActiveSection('buyers');
@@ -698,6 +741,8 @@ export default function App() {
               customRequests={publicCustomRequests}
               approvedPayoutConfirmations={approvedPayoutConfirmations}
               myPayoutConfirmations={myPayoutConfirmations}
+              initialTab={producerInitialTab}
+              initialTabKey={producerNavKey}
             />
             <CommunityTrustSection
               mode="payouts"
@@ -708,9 +753,13 @@ export default function App() {
               approvedReviews={approvedReviews}
               approvedPayoutConfirmations={approvedPayoutConfirmations}
               onOpenArtisanConfirm={() => {
-                document.getElementById('payout-confirmation')?.scrollIntoView({
-                  behavior: 'smooth',
-                });
+                setProducerInitialTab('payouts');
+                setProducerNavKey((k) => k + 1);
+                window.setTimeout(() => {
+                  document.getElementById('payout-confirmation')?.scrollIntoView({
+                    behavior: 'smooth',
+                  });
+                }, 80);
               }}
             />
           </>
@@ -726,6 +775,9 @@ export default function App() {
             payoutConfirmations={allAdminPayoutConfirmations}
             storeSettings={storeSettings}
             hasFirestoreProducts={allAdminProducts.length > 0}
+            initialTab={adminInitialTab}
+            initialCatalogFilter={adminInitialCatalogFilter}
+            navigationKey={adminNavKey}
           />
         ) : buyersView === 'custom' ? (
           <CustomRequestSection
@@ -744,6 +796,8 @@ export default function App() {
             approvedReviews={approvedReviews}
             approvedPayoutConfirmations={approvedPayoutConfirmations}
             onOpenArtisanConfirm={() => {
+              setProducerInitialTab('payouts');
+              setProducerNavKey((k) => k + 1);
               setActiveSection('producers');
               window.setTimeout(() => {
                 document.getElementById('payout-confirmation')?.scrollIntoView({
