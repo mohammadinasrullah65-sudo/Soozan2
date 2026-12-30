@@ -2,6 +2,7 @@ import { ChangeEvent, FormEvent, useState } from 'react';
 import { User } from 'firebase/auth';
 import { CheckCircle2, Lock, Palette, Plus, Upload, X } from 'lucide-react';
 import { StoreCopy } from '../data/translations';
+import { HelpGuideButton } from './HelpGuideButton';
 import {
   compressImageFile,
   createCustomRequestWithContact,
@@ -153,6 +154,11 @@ export function CustomRequestSection({
           <p className="mt-2.5 text-[15px] leading-relaxed text-[#57534E]">
             {copy.customRequests.buyerSubtitle}
           </p>
+          <HelpGuideButton
+            label={copy.guides.customOrderLabel}
+            steps={copy.guides.customOrderSteps}
+            className="mt-4"
+          />
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">

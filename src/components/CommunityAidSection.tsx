@@ -2,9 +2,12 @@ import { useState } from 'react';
 import {
   Building2,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   HandHeart,
   HeartHandshake,
+  HelpCircle,
   MessageCircle,
   ShieldCheck,
   Wallet,
@@ -25,6 +28,7 @@ export function CommunityAidSection({ copy, storeSettings }: CommunityAidSection
   const [selectedPreset, setSelectedPreset] = useState<number | null>(25);
   const [customAmount, setCustomAmount] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [showMethodCards, setShowMethodCards] = useState(false);
 
   const hesabPayNumber = storeSettings.hesabPayNumber?.trim() || DEFAULT_HESABPAY_NUMBER;
   const managerDigits = storeSettings.managerWhatsapp.replace(/[^0-9]/g, '');
@@ -210,73 +214,100 @@ export function CommunityAidSection({ copy, storeSettings }: CommunityAidSection
           </div>
         </div>
 
-        {/* 3 Contribution Methods with Complete Step-by-Step Guides */}
-        <div className="mt-12">
-          <h3 className="font-display text-2xl font-semibold text-[#102A54]">
-            {copy.communityAid.methodsTitle}
-          </h3>
-          <p className="mt-1.5 text-sm text-[#57534E]">
-            {copy.communityAid.methodsSubtitle}
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* HesabPay Guide Card */}
-            <article className="border border-[#E6DFD2] bg-white p-6">
-              <div className="flex items-center gap-2 text-[#102A54]">
-                <Wallet className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
-                <h4 className="text-sm font-semibold">{copy.communityAid.hesabPayTitle}</h4>
-              </div>
-              <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.hesabPaySubtitle}</p>
-              <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
-                {copy.communityAid.hesabPaySteps.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </article>
-
-            {/* WhatsApp Guide Card */}
-            <article className="border border-[#E6DFD2] bg-white p-6">
-              <div className="flex items-center gap-2 text-[#102A54]">
-                <MessageCircle className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
-                <h4 className="text-sm font-semibold">{copy.communityAid.whatsappTitle}</h4>
-              </div>
-              <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.whatsappSubtitle}</p>
-              <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
-                {copy.communityAid.whatsappSteps.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </article>
-
-            {/* Bank Wire / Remittance Guide Card */}
-            <article className="border border-[#E6DFD2] bg-white p-6">
-              <div className="flex items-center gap-2 text-[#102A54]">
-                <Building2 className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
-                <h4 className="text-sm font-semibold">{copy.communityAid.transferTitle}</h4>
-              </div>
-              <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.transferSubtitle}</p>
-              <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
-                {copy.communityAid.transferSteps.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </article>
+        {/* Collapsible Aid Guide Button & 3 Contribution Methods */}
+        <div className="mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-display text-2xl font-semibold text-[#102A54]">
+                {copy.communityAid.methodsTitle}
+              </h3>
+              <p className="mt-1 text-sm text-[#57534E]">
+                {copy.communityAid.methodsSubtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={showMethodCards}
+              onClick={() => setShowMethodCards((prev) => !prev)}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
+                showMethodCards
+                  ? 'border-[#102A54] bg-[#102A54] text-white'
+                  : 'border-[#B58D45]/60 bg-white text-[#102A54] hover:border-[#102A54] hover:bg-[#FAF7F2]'
+              }`}
+            >
+              <HelpCircle
+                className={`h-4 w-4 shrink-0 ${showMethodCards ? 'text-[#D9C398]' : 'text-[#B58D45]'}`}
+                aria-hidden="true"
+              />
+              <span>{copy.guides.communityAidLabel}</span>
+              {showMethodCards ? (
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+            </button>
           </div>
+
+          {showMethodCards && (
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* HesabPay Guide Card */}
+              <article className="rounded-2xl border border-[#E6DFD2] bg-white p-6">
+                <div className="flex items-center gap-2 text-[#102A54]">
+                  <Wallet className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
+                  <h4 className="text-sm font-semibold">{copy.communityAid.hesabPayTitle}</h4>
+                </div>
+                <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.hesabPaySubtitle}</p>
+                <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
+                  {copy.communityAid.hesabPaySteps.map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </article>
+
+              {/* WhatsApp Guide Card */}
+              <article className="rounded-2xl border border-[#E6DFD2] bg-white p-6">
+                <div className="flex items-center gap-2 text-[#102A54]">
+                  <MessageCircle className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
+                  <h4 className="text-sm font-semibold">{copy.communityAid.whatsappTitle}</h4>
+                </div>
+                <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.whatsappSubtitle}</p>
+                <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
+                  {copy.communityAid.whatsappSteps.map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </article>
+
+              {/* Bank Wire / Remittance Guide Card */}
+              <article className="rounded-2xl border border-[#E6DFD2] bg-white p-6">
+                <div className="flex items-center gap-2 text-[#102A54]">
+                  <Building2 className="h-4 w-4 text-[#B58D45]" aria-hidden="true" />
+                  <h4 className="text-sm font-semibold">{copy.communityAid.transferTitle}</h4>
+                </div>
+                <p className="mt-1 text-xs text-[#57534E]">{copy.communityAid.transferSubtitle}</p>
+                <ol className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#57534E]">
+                  {copy.communityAid.transferSteps.map((step, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#B58D45]/60 bg-[#FAF7F2] text-[11px] font-semibold text-[#102A54] tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </article>
+            </div>
+          )}
         </div>
 
         {/* Transparency Promise */}

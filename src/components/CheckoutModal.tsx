@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  HelpCircle,
   MessageCircle,
   Plane,
   ShieldCheck,
@@ -68,6 +69,7 @@ export function CheckoutModal({
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
   const [copiedHesabPay, setCopiedHesabPay] = useState(false);
+  const [showPaymentGuide, setShowPaymentGuide] = useState(false);
   const [showAllGuides, setShowAllGuides] = useState(false);
 
   useEffect(() => {
@@ -613,17 +615,13 @@ export function CheckoutModal({
                       })}
                     </div>
 
-                    {/* Selected Method Detailed Step-by-Step Guide */}
+                    {/* Selected Method HesabPay Box (always visible) + Collapsible Step Guide */}
                     {(() => {
                       const activeGuide = copy.checkout.paymentOptions[formData.paymentMethod];
                       return (
-                        <div className="mt-3 border border-[#B58D45]/45 bg-[#FAF7F2] p-4">
-                          <p className="text-[11px] font-semibold text-[#102A54]">
-                            {copy.checkout.paymentGuideHeading}: {activeGuide.shortName}
-                          </p>
-
+                        <div className="mt-3 space-y-2.5">
                           {formData.paymentMethod === 'hesabpay' && (
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[#E6DFD2] bg-white px-3.5 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6DFD2] bg-[#FAF7F2] px-3.5 py-2.5">
                               <div>
                                 <p className="text-[10px] font-medium text-[#57534E]">
                                   {copy.checkout.hesabPayAccountLabel}
@@ -638,7 +636,7 @@ export function CheckoutModal({
                               <button
                                 type="button"
                                 onClick={() => void handleCopyHesabPay()}
-                                className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#102A54] bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-[#102A54] transition-colors hover:bg-[#102A54] hover:text-white"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#102A54] bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#102A54] transition-colors hover:bg-[#102A54] hover:text-white"
                               >
                                 {copiedHesabPay ? (
                                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -654,37 +652,69 @@ export function CheckoutModal({
                             </div>
                           )}
 
-                          <p className="mt-3 text-[11px] leading-relaxed text-[#57534E]">
-                            <span className="font-semibold text-[#102A54]">
-                              {copy.checkout.bestForLabel}:{' '}
-                            </span>
-                            {activeGuide.bestFor}
-                          </p>
-
-                          <p className="mt-2.5 text-[11px] font-semibold text-[#102A54]">
-                            {copy.checkout.stepsLabel}:
-                          </p>
-                          <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-[#57534E]">
-                            {activeGuide.steps.map((step, idx) => (
-                              <li key={idx} className="flex items-start gap-2">
-                                <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center border border-[#B58D45]/60 bg-white text-[10px] font-semibold text-[#102A54] tabular-nums">
-                                  {idx + 1}
-                                </span>
-                                <span>{replaceHesabPayInText(step)}</span>
-                              </li>
-                            ))}
-                          </ol>
-
-                          <p className="mt-3 flex items-start gap-1.5 border-t border-[#E6DFD2] pt-2.5 text-[11px] leading-relaxed text-[#102A54]">
-                            <ShieldCheck
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B58D45]"
+                          <button
+                            type="button"
+                            aria-expanded={showPaymentGuide}
+                            onClick={() => setShowPaymentGuide((prev) => !prev)}
+                            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
+                              showPaymentGuide
+                                ? 'border-[#102A54] bg-[#102A54] text-white'
+                                : 'border-[#B58D45]/60 bg-white text-[#102A54] hover:border-[#102A54] hover:bg-[#FAF7F2]'
+                            }`}
+                          >
+                            <HelpCircle
+                              className={`h-4 w-4 shrink-0 ${
+                                showPaymentGuide ? 'text-[#D9C398]' : 'text-[#B58D45]'
+                              }`}
                               aria-hidden="true"
                             />
-                            <span>
-                              <span className="font-semibold">{copy.checkout.noteLabel}: </span>
-                              {replaceHesabPayInText(activeGuide.tip)}
-                            </span>
-                          </p>
+                            <span>{copy.guides.checkoutPaymentLabel}</span>
+                            {showPaymentGuide ? (
+                              <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+
+                          {showPaymentGuide && (
+                            <div className="rounded-xl border border-[#B58D45]/45 bg-[#FAF7F2] p-4">
+                              <p className="text-[11px] font-semibold text-[#102A54]">
+                                {copy.checkout.paymentGuideHeading}: {activeGuide.shortName}
+                              </p>
+
+                              <p className="mt-2 text-[11px] leading-relaxed text-[#57534E]">
+                                <span className="font-semibold text-[#102A54]">
+                                  {copy.checkout.bestForLabel}:{' '}
+                                </span>
+                                {activeGuide.bestFor}
+                              </p>
+
+                              <p className="mt-2.5 text-[11px] font-semibold text-[#102A54]">
+                                {copy.checkout.stepsLabel}:
+                              </p>
+                              <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-[#57534E]">
+                                {activeGuide.steps.map((step, idx) => (
+                                  <li key={idx} className="flex items-start gap-2">
+                                    <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#B58D45]/60 bg-white text-[10px] font-semibold text-[#102A54] tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    <span>{replaceHesabPayInText(step)}</span>
+                                  </li>
+                                ))}
+                              </ol>
+
+                              <p className="mt-3 flex items-start gap-1.5 border-t border-[#E6DFD2] pt-2.5 text-[11px] leading-relaxed text-[#102A54]">
+                                <ShieldCheck
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B58D45]"
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  <span className="font-semibold">{copy.checkout.noteLabel}: </span>
+                                  {replaceHesabPayInText(activeGuide.tip)}
+                                </span>
+                              </p>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}

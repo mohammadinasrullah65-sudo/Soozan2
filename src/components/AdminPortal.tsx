@@ -68,6 +68,9 @@ import {
   StoreSettings,
 } from '../types/store';
 
+export type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'trust' | 'analytics' | 'settings';
+export type CatalogStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
+
 interface AdminPortalProps {
   lang: Language;
   copy: StoreCopy;
@@ -79,9 +82,10 @@ interface AdminPortalProps {
   payoutConfirmations: PayoutConfirmation[];
   storeSettings: StoreSettings;
   hasFirestoreProducts: boolean;
+  initialTab?: AdminTab;
+  initialCatalogFilter?: CatalogStatusFilter;
+  navigationKey?: number;
 }
-
-type AdminTab = 'orders' | 'catalog' | 'customRequests' | 'trust' | 'analytics' | 'settings';
 
 export function AdminPortal({
   lang,
@@ -94,8 +98,17 @@ export function AdminPortal({
   payoutConfirmations,
   storeSettings,
   hasFirestoreProducts,
+  initialTab = 'orders',
+  initialCatalogFilter = 'all',
+  navigationKey = 0,
 }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('orders');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [catalogFilter, setCatalogFilter] = useState<CatalogStatusFilter>(initialCatalogFilter);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+    setCatalogFilter(initialCatalogFilter);
+  }, [initialTab, initialCatalogFilter, navigationKey]);
   const [privateContacts, setPrivateContacts] = useState<Record<string, ProducerPrivateContact | null>>({});
   const [payoutContacts, setPayoutContacts] = useState<
     Record<string, PayoutConfirmationContact | null>
@@ -170,6 +183,18 @@ export function AdminPortal({
 
   const publishedCount = products.filter((p) => (p.status ?? 'approved') === 'approved').length;
   const pendingCount = products.filter((p) => p.status === 'pending').length;
+  const rejectedCount = products.filter((p) => p.status === 'rejected').length;
+  const visibleCatalogProducts = [...products]
+    .filter((product) => {
+      if (catalogFilter === 'all') return true;
+      return (product.status ?? 'approved') === catalogFilter;
+    })
+    .sort((a, b) => {
+      const aPending = a.status === 'pending' ? 1 : 0;
+      const bPending = b.status === 'pending' ? 1 : 0;
+      if (aPending !== bPending) return bPending - aPending;
+      return (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0);
+    });
   const verifiedRevenue = orders
     .filter((o) => o.paymentStatus === 'paid_verified' || o.paymentStatus === 'payout_settled')
     .reduce((sum, o) => sum + o.totalUsd, 0);
@@ -358,22 +383,42 @@ export function AdminPortal({
             const pendingTrustCount =
               reviews.filter((r) => r.status === 'pending').length +
               payoutConfirmations.filter((p) => p.status === 'pending').length;
+            const badgeCount =
+              tab === 'catalog'
+                ? pendingCount
+                : tab === 'trust'
+                  ? pendingTrustCount
+                  : tab === 'customRequests'
+                    ? customRequests.length
+                    : 0;
+            const isAlertBadge = (tab === 'catalog' || tab === 'trust') && badgeCount > 0;
             return (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`min-h-[42px] border px-5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   activeTab === tab
                     ? 'border-[#102A54] bg-[#102A54] text-white'
                     : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
                 }`}
               >
-                {copy.adminPortal.tabs[tab]}
-                {tab === 'customRequests' && customRequests.length > 0
-                  ? ` (${customRequests.length})`
-                  : ''}
-                {tab === 'trust' && pendingTrustCount > 0 ? ` (${pendingTrustCount})` : ''}
+                <span>{copy.adminPortal.tabs[tab]}</span>
+                {badgeCount > 0 && (
+                  <span
+                    className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold leading-[18px] tabular-nums ${
+                      isAlertBadge
+                        ? activeTab === tab
+                          ? 'bg-[#B4533C] text-white'
+                          : 'bg-[#B4533C] text-white'
+                        : activeTab === tab
+                          ? 'bg-[#D9C398] text-[#102A54]'
+                          : 'bg-[#FAF7F2] text-[#102A54]'
+                    }`}
+                  >
+                    {badgeCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -795,14 +840,60 @@ export function AdminPortal({
               </form>
             )}
 
-            <div className="space-y-4">
-              {products.map((product) => {
-                const status = product.status ?? 'approved';
-                const privateInfo = privateContacts[product.id];
-                const editedPrice = priceEdits[product.id] ?? String(product.priceUsd);
-
+            {/* Catalog Status Filter Pills */}
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['all', copy.catalog.categories.all, products.length],
+                  ['pending', copy.adminPortal.metrics.pending, pendingCount],
+                  ['approved', copy.producerPortal.statusLabels.approved, publishedCount],
+                  ['rejected', copy.producerPortal.statusLabels.rejected, rejectedCount],
+                ] as const
+              ).map(([filterKey, label, count]) => {
+                const active = catalogFilter === filterKey;
+                const isPendingPill = filterKey === 'pending' && count > 0;
                 return (
-                  <div key={product.id} className="border border-[#E6DFD2] bg-white p-5">
+                  <button
+                    key={filterKey}
+                    type="button"
+                    onClick={() => setCatalogFilter(filterKey)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? isPendingPill
+                          ? 'border-[#B4533C] bg-[#B4533C] text-white'
+                          : 'border-[#102A54] bg-[#102A54] text-white'
+                        : isPendingPill
+                          ? 'border-[#B4533C]/40 bg-[#FAF7F2] text-[#B4533C] hover:border-[#B4533C]'
+                          : 'border-[#E6DFD2] bg-white text-[#102A54] hover:border-[#B58D45]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    <span className="tabular-nums opacity-90">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-4">
+              {visibleCatalogProducts.length === 0 ? (
+                <div className="rounded-2xl border border-[#E6DFD2] bg-white p-8 text-center text-sm text-[#57534E]">
+                  {copy.catalog.emptyCategory}
+                </div>
+              ) : (
+                visibleCatalogProducts.map((product) => {
+                  const status = product.status ?? 'approved';
+                  const privateInfo = privateContacts[product.id];
+                  const editedPrice = priceEdits[product.id] ?? String(product.priceUsd);
+
+                  return (
+                    <div
+                      key={product.id}
+                      className={`rounded-2xl border bg-white p-5 ${
+                        status === 'pending'
+                          ? 'border-[#B4533C]/50 ring-1 ring-[#B4533C]/15'
+                          : 'border-[#E6DFD2]'
+                      }`}
+                    >
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                       <img
                         src={product.imageUrl}
@@ -958,8 +1049,9 @@ export function AdminPortal({
                       </div>
                     </div>
                   </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   Check,
+  Clock,
   Download,
   Globe,
   Hammer,
@@ -35,9 +36,13 @@ interface HeaderProps {
   ordersCount: number;
   user: User | null;
   isAdmin: boolean;
+  pendingSamplesCount?: number;
+  pendingAdminCount?: number;
   onChangeLanguage: (lang: Language) => void;
   onOpenCart: () => void;
   onOpenOrders: () => void;
+  onOpenPendingSamples?: () => void;
+  onOpenProducerPayouts?: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onSelectSection: (section: ActiveSection) => void;
@@ -53,9 +58,13 @@ export function Header({
   ordersCount,
   user,
   isAdmin,
+  pendingSamplesCount = 0,
+  pendingAdminCount = 0,
   onChangeLanguage,
   onOpenCart,
   onOpenOrders,
+  onOpenPendingSamples,
+  onOpenProducerPayouts,
   onSignIn,
   onSignOut,
   onSelectSection,
@@ -179,8 +188,45 @@ export function Header({
             </button>
           </nav>
 
-          {/* Minimal Action Icons matching mockup: Bag (with terracotta badge) · Account · 3-Line Menu */}
+          {/* Minimal Action Icons: Pending Button (Manager Only) · Bag (with terracotta badge) · Account · 3-Line Menu */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Dedicated Pending Samples Button for Manager */}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOptionsMenuOpen(false);
+                  if (onOpenPendingSamples) {
+                    onOpenPendingSamples();
+                  } else {
+                    navigateWorkspace('admin');
+                  }
+                }}
+                aria-label={`${copy.adminPortal.metrics.pending} (${pendingSamplesCount})`}
+                title={copy.adminPortal.metrics.pending}
+                className={`relative inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102A54] ${
+                  pendingSamplesCount > 0
+                    ? 'border-[#B4533C]/40 bg-[#FAF7F2] text-[#B4533C] hover:bg-[#B4533C] hover:text-white'
+                    : 'border-[#E6DFD2] bg-white text-[#102A54] hover:bg-[#FAF7F2]'
+                }`}
+              >
+                <Clock className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {copy.adminPortal.metrics.pending}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-[20px] tabular-nums ${
+                    pendingSamplesCount > 0
+                      ? 'bg-[#B4533C] text-white'
+                      : 'bg-[#E6DFD2] text-[#102A54]'
+                  }`}
+                >
+                  {pendingSamplesCount}
+                </span>
+              </button>
+            )}
+
             {/* Shopping Bag Icon with Terracotta Badge */}
             <button
               type="button"
@@ -232,12 +278,20 @@ export function Header({
                 aria-expanded={optionsMenuOpen}
                 aria-label={copy.menu.buttonLabel}
                 onClick={() => setOptionsMenuOpen((prev) => !prev)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#102A54] transition-colors hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102A54]"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#102A54] transition-colors hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102A54]"
               >
                 {optionsMenuOpen ? (
                   <X className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
                 ) : (
                   <Menu className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
+                )}
+                {isAdmin && pendingAdminCount > 0 && !optionsMenuOpen && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute end-0.5 top-0.5 inline-flex min-w-[17px] items-center justify-center rounded-full bg-[#B4533C] px-1 text-[10px] font-bold leading-[17px] text-white tabular-nums shadow-sm"
+                  >
+                    {pendingAdminCount}
+                  </span>
                 )}
               </button>
 
@@ -346,9 +400,22 @@ export function Header({
                           <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{copy.sections.adminTab}</span>
                         </span>
-                        {activeSection === 'admin' && (
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
+                        <span className="flex items-center gap-1.5">
+                          {pendingAdminCount > 0 && (
+                            <span
+                              className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold leading-[18px] tabular-nums ${
+                                activeSection === 'admin'
+                                  ? 'bg-white text-[#B4533C]'
+                                  : 'bg-[#B4533C] text-white'
+                              }`}
+                            >
+                              {pendingAdminCount}
+                            </span>
+                          )}
+                          {activeSection === 'admin' && (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </span>
                       </button>
                     )}
                   </div>
@@ -390,9 +457,14 @@ export function Header({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={() =>
-                        navigateWorkspace('producers', 'artisan-payout-confirmations')
-                      }
+                      onClick={() => {
+                        if (onOpenProducerPayouts) {
+                          setOptionsMenuOpen(false);
+                          onOpenProducerPayouts();
+                        } else {
+                          navigateWorkspace('producers', 'artisan-payout-confirmations');
+                        }
+                      }}
                       className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs text-[#171717] transition-colors hover:bg-[#FAF7F2] hover:text-[#102A54]"
                     >
                       <HandHeart className="h-3.5 w-3.5 text-[#B58D45]" aria-hidden="true" />
